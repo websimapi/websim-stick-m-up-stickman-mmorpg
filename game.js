@@ -1,0 +1,137 @@
+import * as THREE from 'three';
+import { initMultiplayer } from './multiplayer.js';
+import { initUI, updateUI } from './ui.js';
+import { initPlayer, updatePlayer } from './player.js';
+import { initRenderer, render, updateCamera } from './render.js';
+import { GAME_CONFIG } from './config.js';
+
+// Game State
+export let gameState = {
+    players: {},
+    bullets: {},
+    pickups: {},
+    territories: {},
+    gangScores: { red: 0, blue: 0, green: 0, yellow: 0 },
+    worldItems: {}
+};
+
+// Player State
+export let player = {
+    x: 400,
+    y: 400,
+    vx: 0,
+    vy: 0,
+    health: 100,
+    maxHealth: 100,
+    mana: 50,
+    maxMana: 50,
+    level: 1,
+    exp: 0,
+    expToNext: 100,
+    money: 0,
+    gang: null,
+    weapon: 'fists',
+    kills: 0,
+    deaths: 0,
+    lastShot: 0,
+    angle: 0
+};
+
+// Game Variables
+export let canvas, ctx, minimapCanvas, minimapCtx;
+export let room;
+export let keys = {};
+export let mouse = { x: 0, y: 0, down: false };
+export let camera = { x: 0, y: 0 };
+let lastTime = 0;
+let gameRunning = false;
+
+// Initialize Game
+async function initGame() {
+    // Setup Canvas
+    canvas = document.getElementById('gameCanvas');
+    minimapCanvas = document.getElementById('minimapCanvas');
+    minimapCtx = minimapCanvas.getContext('2d');
+
+    initRenderer(canvas);
+    initUI();
+    initPlayer();
+    
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+    
+    // Initialize Multiplayer
+    await initMultiplayer();
+    
+    // Start Game Loop
+    gameRunning = true;
+    gameLoop();
+    
+    // Hide loading screen
+    document.getElementById('loadingScreen').style.display = 'none';
+}
+
+function resizeCanvas() {
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    // Renderer resize is handled in render.js
+}
+
+function gameLoop(currentTime = 0) {
+    if (!gameRunning) return;
+    
+    const deltaTime = (currentTime - lastTime) / 1000;
+    lastTime = currentTime;
+    
+    if (deltaTime < 1) { // Prevent large delta times
+        update(deltaTime);
+        render();
+    }
+    
+    requestAnimationFrame(gameLoop);
+}
+
+function update(deltaTime) {
+    updatePlayer(deltaTime);
+    updateCamera();
+    updateBullets(deltaTime);
+    updateUI();
+}
+
+function updateBullets(deltaTime) {
+    Object.entries(gameState.bullets || {}).forEach(([bulletId, bullet]) => {
+        bullet.x += bullet.vx * deltaTime;
+        bullet.y += bullet.vy * deltaTime;
+        bullet.lifetime -= deltaTime;
+        
+        // Remove expired bullets
+        if (bullet.lifetime <= 0) {
+            delete gameState.bullets[bulletId];
+        }
+        
+        // Check player collisions
+        Object.entries(gameState.players).forEach(([playerId, otherPlayer]) => {
+            if (playerId === bullet.shooterId) return;
+            
+            const distance = Math.sqrt(
+                Math.pow(bullet.x - otherPlayer.x, 2) + 
+                Math.pow(bullet.y - otherPlayer.y, 2)
+            );
+            
+            if (distance < 15) {
+                // Hit player
+                if (playerId === room.clientId) {
+                    // We got hit
+                    room.requestPresenceUpdate(room.clientId, {
+                        type: 'damage',
+                        damage: bullet.damage
+                    });
+                }
+                delete gameState.bullets[bulletId];
+            }
+        });
+    });
+}
+
+// Start the game
+initGame();

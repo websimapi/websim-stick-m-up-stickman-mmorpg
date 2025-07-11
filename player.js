@@ -1,0 +1,309 @@
+import { player, gameState, room, keys, mouse, canvas } from './game.js';
+import { GAME_CONFIG } from './config.js';
+import { addChatMessage } from './ui.js';
+import { raycaster, groundPlane, threeCamera } from './render.js';
+import * as THREE from 'three';
+
+export let keyMappings = { ...GAME_CONFIG.KEY_MAPPINGS };
+
+export function initPlayer() {
+    loadKeyMappings();
+    setupControls();
+}
+
+function setupControls() {
+    // Keyboard
+    document.addEventListener('keydown', (e) => {
+        keys[e.key.toLowerCase()] = true;
+        
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const chatInput = document.getElementById('chatInput');
+            if (document.activeElement === chatInput) {
+                sendChatMessage();
+            } else {
+                chatInput.focus();
+            }
+        }
+        
+        if (e.key.toLowerCase() === keyMappings.JOIN_GANG.key) {
+            cycleGang();
+        }
+        
+        if (e.key === keyMappings.WEAPON_1.key) switchWeapon(0);
+        if (e.key === keyMappings.WEAPON_2.key) switchWeapon(1);
+        if (e.key === keyMappings.WEAPON_3.key) switchWeapon(2);
+        if (e.key === keyMappings.WEAPON_4.key) switchWeapon(3);
+    });
+    
+    document.addEventListener('keyup', (e) => {
+        keys[e.key.toLowerCase()] = false;
+    });
+    
+    // Mouse
+    canvas.addEventListener('mousemove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        mouse.x = e.clientX - rect.left;
+        mouse.y = e.clientY - rect.top;
+    });
+    
+    canvas.addEventListener('mousedown', (e) => {
+        if (e.button === 0) {
+            mouse.down = true;
+            handleAttack();
+        }
+    });
+    
+    canvas.addEventListener('mouseup', (e) => {
+        if (e.button === 0) {
+            mouse.down = false;
+        }
+    });
+    
+    // Prevent right-click menu
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
+export function updatePlayer(deltaTime) {
+    const currentPresence = room.presence[room.clientId];
+    if (!currentPresence || currentPresence.health <= 0) return;
+    
+    // Top-down movement
+    let moveX = 0;
+    let moveY = 0;
+    
+    if (keys[keyMappings.MOVE_FORWARD.key]) moveY = -1;
+    if (keys[keyMappings.MOVE_BACKWARD.key]) moveY = 1;
+    if (keys[keyMappings.MOVE_LEFT.key]) moveX = -1;
+    if (keys[keyMappings.MOVE_RIGHT.key]) moveX = 1;
+    
+    // Normalize diagonal movement
+    if (moveX !== 0 && moveY !== 0) {
+        moveX *= 0.707;
+        moveY *= 0.707;
+    }
+    
+    player.vx = moveX * GAME_CONFIG.PLAYER_SPEED;
+    player.vy = moveY * GAME_CONFIG.PLAYER_SPEED;
+    
+    // Calculate player angle based on mouse position
+    const mouseNDC = new THREE.Vector2();
+    mouseNDC.x = (mouse.x / window.innerWidth) * 2 - 1;
+    mouseNDC.y = -(mouse.y / window.innerHeight) * 2 + 1;
+    
+    raycaster.setFromCamera(mouseNDC, threeCamera);
+    const intersectionPoint = new THREE.Vector3();
+    const intersectionResult = raycaster.ray.intersectPlane(groundPlane, intersectionPoint);
+
+    if (intersectionResult) {
+        const dx = intersectionPoint.x - player.x;
+        const dz = intersectionPoint.z - player.y;
+        player.angle = Math.atan2(dx, dz);
+    }
+    
+    // Update position
+    player.x += player.vx * deltaTime;
+    player.y += player.vy * deltaTime;
+    
+    // World bounds
+    player.x = Math.max(25, Math.min(GAME_CONFIG.WORLD_WIDTH - 25, player.x));
+    player.y = Math.max(25, Math.min(GAME_CONFIG.WORLD_HEIGHT - 25, player.y));
+    
+    // Building collisions
+    checkBuildingCollisions();
+    
+    // Check item pickups
+    checkItemPickups();
+    
+    // Update presence
+    room.updatePresence({
+        ...player,
+        username: currentPresence.username,
+        avatarUrl: currentPresence.avatarUrl
+    });
+}
+
+function checkBuildingCollisions() {
+    const playerRadius = 12;
+    GAME_CONFIG.BUILDINGS.forEach(building => {
+        const closestX = Math.max(building.x, Math.min(player.x, building.x + building.width));
+        const closestZ = Math.max(building.y, Math.min(player.y, building.y + building.height));
+
+        const distanceX = player.x - closestX;
+        const distanceZ = player.y - closestZ;
+        const distanceSquared = (distanceX * distanceX) + (distanceZ * distanceZ);
+
+        if (distanceSquared < (playerRadius * playerRadius)) {
+            const overlap = playerRadius - Math.sqrt(distanceSquared);
+            const angle = Math.atan2(distanceZ, distanceX);
+            player.x += Math.cos(angle) * overlap;
+            player.y += Math.sin(angle) * overlap;
+        }
+    });
+}
+
+function checkItemPickups() {
+    Object.entries(gameState.worldItems || {}).forEach(([itemId, item]) => {
+        if (item.respawnTime > Date.now()) return;
+        
+        const distance = Math.sqrt(
+            Math.pow(player.x - item.x, 2) + 
+            Math.pow(player.y - item.y, 2)
+        );
+        
+        if (distance < 30) {
+            pickupItem(itemId, item);
+        }
+    });
+}
+
+function pickupItem(itemId, item) {
+    switch (item.type) {
+        case 'weapon':
+            player.weapon = item.weapon;
+            addChatMessage(`Picked up ${item.weapon}!`, 'system');
+            break;
+            
+        case 'money':
+            player.money += item.amount;
+            addChatMessage(`+$${item.amount}`, 'system');
+            break;
+    }
+    
+    // Remove item temporarily
+    room.updateRoomState({
+        worldItems: {
+            [itemId]: {
+                ...item,
+                respawnTime: Date.now() + 30000
+            }
+        }
+    });
+}
+
+function handleAttack() {
+    const currentPresence = room.presence[room.clientId];
+    if (!currentPresence || currentPresence.health <= 0) return;
+    
+    const weapon = GAME_CONFIG.WEAPONS[player.weapon] || GAME_CONFIG.WEAPONS.fists;
+    const now = Date.now();
+    
+    if (now - player.lastShot < 1000 / weapon.speed) return;
+    
+    player.lastShot = now;
+    
+    const dirX = Math.sin(player.angle);
+    const dirZ = Math.cos(player.angle);
+    
+    if (weapon.range > 100) {
+        // Ranged weapon - create bullet
+        const bullet = {
+            x: player.x,
+            y: player.y,
+            vx: dirX * 500,
+            vy: dirZ * 500,
+            damage: weapon.damage,
+            shooterId: room.clientId,
+            lifetime: 2
+        };
+        
+        room.updateRoomState({
+            bullets: {
+                [`bullet_${room.clientId}_${now}`]: bullet
+            }
+        });
+        
+        room.send({
+            type: 'shot',
+            bullet: bullet
+        });
+    } else {
+        // Melee weapon - check direct hits
+        Object.entries(gameState.players).forEach(([playerId, otherPlayer]) => {
+            if (playerId === room.clientId) return;
+            
+            const playerDistance = Math.sqrt(
+                Math.pow(player.x - otherPlayer.x, 2) + 
+                Math.pow(player.y - otherPlayer.y, 2)
+            );
+            
+            if (playerDistance < weapon.range) {
+                room.requestPresenceUpdate(playerId, {
+                    type: 'damage',
+                    damage: weapon.damage
+                });
+            }
+        });
+    }
+}
+
+function cycleGang() {
+    const currentPresence = room.presence[room.clientId];
+    if (!currentPresence) return;
+    
+    const currentGangIndex = GAME_CONFIG.GANGS.indexOf(currentPresence.gang);
+    const nextGangIndex = (currentGangIndex + 1) % GAME_CONFIG.GANGS.length;
+    const newGang = GAME_CONFIG.GANGS[nextGangIndex];
+    
+    room.updatePresence({
+        ...currentPresence,
+        gang: newGang
+    });
+    
+    room.send({
+        type: 'gang_join',
+        gang: newGang,
+        username: currentPresence.username
+    });
+}
+
+function switchWeapon(index) {
+    const weapons = Object.keys(GAME_CONFIG.WEAPONS);
+    if (index < weapons.length) {
+        player.weapon = weapons[index];
+    }
+}
+
+function sendChatMessage() {
+    const chatInput = document.getElementById('chatInput');
+    const message = chatInput.value.trim();
+    
+    if (message) {
+        room.send({
+            type: 'chat',
+            message: message
+        });
+        chatInput.value = '';
+    }
+    
+    chatInput.blur();
+}
+
+function loadKeyMappings() {
+    try {
+        const savedMappings = localStorage.getItem('stickMUpKeyMappings');
+        if (savedMappings) {
+            const parsed = JSON.parse(savedMappings);
+            for (const action in parsed) {
+                if (keyMappings[action]) {
+                    keyMappings[action].key = parsed[action];
+                }
+            }
+        }
+    } catch (e) {
+        console.error("Could not load key mappings from localStorage.", e);
+        keyMappings = { ...GAME_CONFIG.KEY_MAPPINGS };
+    }
+}
+
+export function saveKeyMappings() {
+    try {
+        const mappingsToSave = {};
+        for (const action in keyMappings) {
+            mappingsToSave[action] = keyMappings[action].key;
+        }
+        localStorage.setItem('stickMUpKeyMappings', JSON.stringify(mappingsToSave));
+    } catch (e) {
+        console.error("Could not save key mappings to localStorage.", e);
+    }
+}
