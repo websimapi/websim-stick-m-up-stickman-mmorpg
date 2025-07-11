@@ -237,25 +237,6 @@
             font-weight: bold;
         }
 
-        #viewToggle {
-            position: absolute;
-            bottom: 10px;
-            right: 220px;
-            background: rgba(0, 0, 0, 0.8);
-            border: 2px solid #444;
-            border-radius: 8px;
-            padding: 10px;
-            font-size: 11px;
-            color: #aaa;
-            pointer-events: all;
-            cursor: pointer;
-        }
-        
-        #viewToggle:hover {
-            background: #444;
-            color: #fff;
-        }
-
         @media (max-width: 768px) {
             #hud {
                 font-size: 12px;
@@ -350,10 +331,7 @@
                 <div>1-4 - Switch Weapons</div>
                 <div>G - Join Gang</div>
                 <div>T - Chat</div>
-                <div>V - Toggle View</div>
             </div>
-
-            <div id="viewToggle">Toggle View (V)</div>
         </div>
         
         <div id="loadingScreen">
@@ -365,16 +343,11 @@
         </div>
     </div>
 
-    <script type="importmap">
-    {
-        "imports": {
-            "three": "https://cdn.jsdelivr.net/npm/three@0.166.1/build/three.module.js"
-        }
-    }
-    </script>
-    <script type="module">
-        import * as THREE from 'three';
+    <div id="botOverlay" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: #000; z-index: 9999; justify-content: center; align-items: center;">
+        <img src="/a/6f82c832-1955-4735-b187-feafb208d914" alt="Bot detected" style="max-width: 90%; max-height: 90%; object-fit: contain;">
+    </div>
 
+    <script type="module">
         // Game Configuration
         const GAME_CONFIG = {
             WORLD_WIDTH: 2000,
@@ -390,12 +363,12 @@
                 rifle: { damage: 60, range: 300, speed: 1, cost: 500 }
             },
             BUILDINGS: [
-                { x: 100, y: 200, width: 200, height: 150, type: 'apartment', depth: 80 },
-                { x: 400, y: 300, width: 150, height: 100, type: 'shop', depth: 60 },
-                { x: 650, y: 150, width: 100, height: 120, type: 'alley', depth: 40 },
-                { x: 850, y: 400, width: 250, height: 200, type: 'warehouse', depth: 100 },
-                { x: 1200, y: 250, width: 180, height: 140, type: 'bank', depth: 70 },
-                { x: 1500, y: 350, width: 200, height: 180, type: 'casino', depth: 90 }
+                { x: 100, y: 200, width: 200, height: 150, type: 'apartment' },
+                { x: 400, y: 300, width: 150, height: 100, type: 'shop' },
+                { x: 650, y: 150, width: 100, height: 120, type: 'alley' },
+                { x: 850, y: 400, width: 250, height: 200, type: 'warehouse' },
+                { x: 1200, y: 250, width: 180, height: 140, type: 'bank' },
+                { x: 1500, y: 350, width: 200, height: 180, type: 'casino' }
             ]
         };
 
@@ -432,7 +405,7 @@
         };
 
         // Game Variables
-        let canvas, minimapCanvas, minimapCtx;
+        let canvas, ctx, minimapCanvas, minimapCtx;
         let room;
         let keys = {};
         let mouse = { x: 0, y: 0, down: false };
@@ -440,21 +413,14 @@
         let lastTime = 0;
         let gameRunning = false;
 
-        // --- THREE.js Variables ---
-        let scene, renderer, activeCamera, camera2D, camera3D;
-        let threeObjects = {}; // Maps game object IDs to THREE.Object3D
-        let viewMode = '2d'; // '2d' or '3d'
-
         // Initialize Game
         async function initGame() {
             // Setup Canvas
             canvas = document.getElementById('gameCanvas');
+            ctx = canvas.getContext('2d');
             minimapCanvas = document.getElementById('minimapCanvas');
             minimapCtx = minimapCanvas.getContext('2d');
             
-            // Setup Three.js
-            initThree();
-
             resizeCanvas();
             window.addEventListener('resize', resizeCanvas);
             
@@ -472,104 +438,9 @@
             document.getElementById('loadingScreen').style.display = 'none';
         }
 
-        function initThree() {
-            renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
-            renderer.setPixelRatio(window.devicePixelRatio);
-            renderer.shadowMap.enabled = true;
-            
-            scene = new THREE.Scene();
-            scene.background = new THREE.Color('#2a2a2a');
-
-            // 2D Camera (Orthographic)
-            camera2D = new THREE.OrthographicCamera(-window.innerWidth / 2, window.innerWidth / 2, window.innerHeight / 2, -window.innerHeight / 2, 1, 1000);
-            camera2D.position.z = 500;
-            camera2D.lookAt(0, 0, 0);
-
-            // 3D Camera (Perspective)
-            camera3D = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 5000);
-            camera3D.position.set(0, -600, 800);
-            camera3D.lookAt(0, 0, 0);
-            
-            activeCamera = camera2D;
-
-            // Lights
-            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
-            scene.add(ambientLight);
-
-            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-            directionalLight.position.set(-100, -200, 300);
-            directionalLight.castShadow = true;
-            directionalLight.shadow.camera.top = GAME_CONFIG.WORLD_HEIGHT;
-            directionalLight.shadow.camera.bottom = -GAME_CONFIG.WORLD_HEIGHT;
-            directionalLight.shadow.camera.left = -GAME_CONFIG.WORLD_WIDTH;
-            directionalLight.shadow.camera.right = GAME_CONFIG.WORLD_WIDTH;
-            scene.add(directionalLight);
-
-            // Ground plane with grid
-            const gridTexture = createGridTexture(GAME_CONFIG.WORLD_WIDTH, GAME_CONFIG.WORLD_HEIGHT, 20);
-            const groundMaterial = new THREE.MeshLambertMaterial({ map: gridTexture });
-            const groundGeometry = new THREE.PlaneGeometry(GAME_CONFIG.WORLD_WIDTH, GAME_CONFIG.WORLD_HEIGHT);
-            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
-            ground.position.set(GAME_CONFIG.WORLD_WIDTH / 2, GAME_CONFIG.WORLD_HEIGHT / 2, 0);
-            ground.receiveShadow = true;
-            scene.add(ground);
-            
-            // Buildings
-            GAME_CONFIG.BUILDINGS.forEach((b, i) => {
-                const geometry = new THREE.BoxGeometry(b.width, b.height, b.depth);
-                const material = new THREE.MeshStandardMaterial({ color: '#34495e', roughness: 0.8 });
-                const buildingMesh = new THREE.Mesh(geometry, material);
-                buildingMesh.position.set(b.x + b.width / 2, b.y + b.height / 2, b.depth / 2);
-                buildingMesh.castShadow = true;
-                scene.add(buildingMesh);
-            });
-        }
-
-        function createGridTexture(width, height, gridSize) {
-            const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
-            const context = canvas.getContext('2d');
-            
-            context.fillStyle = '#2a2a2a';
-            context.fillRect(0, 0, width, height);
-            
-            context.strokeStyle = '#3a3a3a';
-            context.lineWidth = 1;
-            
-            for (let x = 0; x <= width; x += gridSize) {
-                context.beginPath();
-                context.moveTo(x, 0);
-                context.lineTo(x, height);
-                context.stroke();
-            }
-            for (let y = 0; y <= height; y += gridSize) {
-                context.beginPath();
-                context.moveTo(0, y);
-                context.lineTo(width, y);
-                context.stroke();
-            }
-            
-            return new THREE.CanvasTexture(canvas);
-        }
-
         function resizeCanvas() {
-            const width = window.innerWidth;
-            const height = window.innerHeight;
-
-            renderer.setSize(width, height);
-
-            if (viewMode === '2d') {
-                const aspect = width / height;
-                const zoom = 1.0;
-                camera2D.left = -width / 2 / zoom;
-                camera2D.right = width / 2 / zoom;
-                camera2D.top = height / 2 / zoom;
-                camera2D.bottom = -height / 2 / zoom;
-            } else { // 3d
-                camera3D.aspect = width / height;
-            }
-            activeCamera.updateProjectionMatrix();
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
         }
 
         function setupControls() {
@@ -589,10 +460,6 @@
                 
                 if (e.key === 'g' || e.key === 'G') {
                     cycleGang();
-                }
-
-                if (e.key === 'v' || e.key === 'V') {
-                    toggleView();
                 }
                 
                 if (e.key >= '1' && e.key <= '4') {
@@ -623,24 +490,9 @@
                     mouse.down = false;
                 }
             });
-
-            // View toggle button
-            document.getElementById('viewToggle').addEventListener('click', toggleView);
             
             // Prevent right-click menu
             canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-        }
-
-        function toggleView() {
-            viewMode = viewMode === '2d' ? '3d' : '2d';
-            activeCamera = viewMode === '2d' ? camera2D : camera3D;
-            resizeCanvas();
-            
-            // Update player model visibility based on new view
-            const localPlayerId = room ? room.clientId : null;
-            if (localPlayerId && threeObjects[localPlayerId]) {
-                updatePlayerModelForView(threeObjects[localPlayerId], viewMode);
-            }
         }
 
         async function initMultiplayer() {
@@ -661,18 +513,10 @@
             });
             
             room.subscribePresence((presence) => {
-                const presentIds = Object.keys(presence);
                 // Update players from presence
                 Object.entries(presence).forEach(([clientId, playerData]) => {
                     if (playerData) {
                         gameState.players[clientId] = playerData;
-                    }
-                });
-
-                // Remove players who are no longer in presence
-                Object.keys(gameState.players).forEach(clientId => {
-                    if (!presentIds.includes(clientId)) {
-                        delete gameState.players[clientId];
                     }
                 });
             });
@@ -829,7 +673,7 @@
         function gameLoop(currentTime = 0) {
             if (!gameRunning) return;
             
-            const deltaTime = (currentTime - lastTime) / 1000 || 0;
+            const deltaTime = (currentTime - lastTime) / 1000;
             lastTime = currentTime;
             
             if (deltaTime < 1) { // Prevent large delta times
@@ -845,7 +689,6 @@
             updateCamera();
             updateBullets(deltaTime);
             updateUI();
-            syncThreeObjects();
         }
 
         function updatePlayer(deltaTime) {
@@ -878,9 +721,6 @@
             player.angle = Math.atan2(dy, dx);
             
             // Update position
-            const prevX = player.x;
-            const prevY = player.y;
-
             player.x += player.vx * deltaTime;
             player.y += player.vy * deltaTime;
             
@@ -889,7 +729,7 @@
             player.y = Math.max(25, Math.min(GAME_CONFIG.WORLD_HEIGHT - 25, player.y));
             
             // Building collisions
-            checkBuildingCollisions(prevX, prevY);
+            checkBuildingCollisions();
             
             // Check item pickups
             checkItemPickups();
@@ -902,21 +742,33 @@
             });
         }
 
-        function checkBuildingCollisions(prevX, prevY) {
+        function checkBuildingCollisions() {
+            const playerRect = { x: player.x - 12, y: player.y - 12, width: 24, height: 24 };
+            
             GAME_CONFIG.BUILDINGS.forEach(building => {
-                const playerRect = { x: player.x - 12, y: player.y - 12, width: 24, height: 24 };
                 if (isColliding(playerRect, building)) {
-                    // Try moving back on X axis
-                    player.x = prevX;
-                    const playerRectX = { x: player.x - 12, y: player.y - 12, width: 24, height: 24 };
-                    if (isColliding(playerRectX, building)) {
-                        player.x = player.x + (player.vx * -1 * 0.016); // move back
-                        player.y = prevY;
-                        const playerRectY = { x: player.x - 12, y: player.y - 12, width: 24, height: 24 };
-                        if (isColliding(playerRectY, building)) {
-                            player.x = prevX;
-                            player.y = player.y + (player.vy * -1 * 0.016);
+                    // Simple collision response - push player out
+                    const centerX = building.x + building.width / 2;
+                    const centerY = building.y + building.height / 2;
+                    const dx = player.x - centerX;
+                    const dy = player.y - centerY;
+                    
+                    if (Math.abs(dx) > Math.abs(dy)) {
+                        // Horizontal collision
+                        if (dx > 0) {
+                            player.x = building.x + building.width + 12;
+                        } else {
+                            player.x = building.x - 12;
                         }
+                        player.vx = 0;
+                    } else {
+                        // Vertical collision
+                        if (dy > 0) {
+                            player.y = building.y + building.height + 12;
+                        } else {
+                            player.y = building.y - 12;
+                        }
+                        player.vy = 0;
                     }
                 }
             });
@@ -962,20 +814,12 @@
         }
 
         function updateCamera() {
-            // This now controls the Three.js camera position
-            if (viewMode === '2d') {
-                // Center the camera on the player
-                activeCamera.position.set(player.x, player.y, 500);
-            } else { // 3D view
-                const target = new THREE.Vector3(player.x, player.y, 50);
-                const idealPosition = new THREE.Vector3(player.x, player.y - 400, 600);
-                activeCamera.position.lerp(idealPosition, 0.05);
-                activeCamera.lookAt(target);
-            }
-
-            // This is for mouse coordinate calculations
             camera.x = player.x - canvas.width / 2;
             camera.y = player.y - canvas.height / 2;
+            
+            // Clamp camera to world bounds
+            camera.x = Math.max(0, Math.min(GAME_CONFIG.WORLD_WIDTH - canvas.width, camera.x));
+            camera.y = Math.max(0, Math.min(GAME_CONFIG.WORLD_HEIGHT - canvas.height, camera.y));
         }
 
         function updateBullets(deltaTime) {
@@ -991,7 +835,7 @@
                 
                 // Check player collisions
                 Object.entries(gameState.players).forEach(([playerId, otherPlayer]) => {
-                    if (playerId === bullet.shooterId || !otherPlayer || otherPlayer.health <= 0) return;
+                    if (playerId === bullet.shooterId) return;
                     
                     const distance = Math.sqrt(
                         Math.pow(bullet.x - otherPlayer.x, 2) + 
@@ -1052,191 +896,204 @@
             }
         }
 
-        function syncThreeObjects() {
-            const allGameObjects = {
-                ...gameState.players,
-                ...gameState.bullets
-            };
-            
-            // Add world items that are not null
-            Object.entries(gameState.worldItems || {}).forEach(([id, item]) => {
-                if (item) {
-                    allGameObjects[id] = item;
-                }
-            });
-            
-            const activeIds = Object.keys(allGameObjects);
-
-            // Create/Update objects
-            Object.entries(allGameObjects).forEach(([id, data]) => {
-                if (!data) return; // Skip if data is null/undefined
-
-                const type = id.split('_')[0];
-                let obj = threeObjects[id];
-
-                if (!obj) { // Create new object
-                    obj = createThreeObject(id, data, type);
-                    if(obj) {
-                       threeObjects[id] = obj;
-                       scene.add(obj);
-                    }
-                }
-
-                if (obj) { // Update existing object
-                    updateThreeObject(obj, data, type);
-                }
-            });
-            
-            // Remove old objects
-            Object.keys(threeObjects).forEach(id => {
-                if (!activeIds.includes(id) || allGameObjects[id] === null) {
-                    const obj = threeObjects[id];
-                    if (obj) {
-                        scene.remove(obj);
-                        // Dispose of geometries and materials if necessary
-                        if (obj.geometry) obj.geometry.dispose();
-                        if (obj.material) {
-                            if (Array.isArray(obj.material)) {
-                                obj.material.forEach(m => m.dispose());
-                            } else {
-                                obj.material.dispose();
-                            }
-                        }
-                    }
-                    delete threeObjects[id];
-                }
-            });
-        }
-        
-        function createThreeObject(id, data, type) {
-            let obj, geometry, material;
-            switch(type) {
-                case 'player':
-                case room.clientId: // Player object can be just the clientId
-                    obj = new THREE.Group(); // Use a group to hold different models
-                    
-                    // 2D Model (black circle)
-                    geometry = new THREE.CircleGeometry(12, 32);
-                    material = new THREE.MeshBasicMaterial({ color: 0x000000 });
-                    const model2D = new THREE.Mesh(geometry, material);
-                    model2D.name = "model2D";
-                    obj.add(model2D);
-                    
-                    // 3D Model (cylinder)
-                    geometry = new THREE.CylinderGeometry(10, 10, 20, 16);
-                    material = new THREE.MeshStandardMaterial({ color: getGangColor(data.gang) });
-                    const model3D = new THREE.Mesh(geometry, material);
-                    model3D.name = "model3D";
-                    model3D.rotation.x = Math.PI / 2; // Orient correctly since cylinder is Y-up by default
-                    obj.add(model3D);
-                    
-                    obj.castShadow = true;
-                    
-                    // Line of sight cone
-                    const coneGeom = new THREE.ConeGeometry(80, 100, 16, 1, true, -Math.PI / 4, Math.PI / 2);
-                    const coneMat = new THREE.MeshBasicMaterial({
-                        color: 0x3498db, 
-                        transparent: true, 
-                        opacity: 0.3,
-                        side: THREE.DoubleSide
-                    });
-                    const cone = new THREE.Mesh(coneGeom, coneMat);
-                    cone.position.z = 10;
-                    cone.rotation.x = -Math.PI / 2;
-                    cone.rotation.y = Math.PI;
-                    obj.add(cone);
-                    obj.userData.sightCone = cone;
-                    
-                    updatePlayerModelForView(obj, viewMode);
-                    
-                    break;
-                case 'bullet':
-                    const bulletGeometry = new THREE.SphereGeometry(3, 8, 8);
-                    const bulletMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
-                    obj = new THREE.Mesh(bulletGeometry, bulletMaterial);
-                    break;
-                case 'weapon':
-                case 'money':
-                     geometry = new THREE.BoxGeometry(15, 15, 15);
-                     material = new THREE.MeshStandardMaterial({ 
-                         color: type === 'weapon' ? 0xe74c3c : 0xf1c40f 
-                     });
-                     obj = new THREE.Mesh(geometry, material);
-                     break;
-            }
-            if (obj) obj.name = id;
-            return obj;
-        }
-
-        function updatePlayerModelForView(playerObject, currentView) {
-            const model2D = playerObject.getObjectByName("model2D");
-            const model3D = playerObject.getObjectByName("model3D");
-            model2D.visible = (currentView === '2d');
-            model3D.visible = (currentView === '3d');
-        }
-
-        function updateThreeObject(obj, data, type) {
-            if (data.health <= 0 && type === 'player') {
-                obj.visible = false;
-                return;
-            }
-            obj.visible = true;
-
-            switch(type) {
-                case 'player':
-                case room.clientId:
-                    obj.position.set(data.x, data.y, viewMode === '2d' ? 0.1 : 10); // z-pos based on view
-                    obj.rotation.z = data.angle; // Align group with player angle
-                    
-                    // Update color based on gang
-                    obj.getObjectByName("model3D").material.color.set(getGangColor(data.gang));
-                    
-                    // Update outline for other players (can be done with EffectComposer or another mesh)
-                    // For now, let's keep it simple
-                    break;
-                case 'bullet':
-                    obj.position.set(data.x, data.y, 10);
-                    break;
-                case 'weapon':
-                case 'money':
-                     obj.position.set(data.x, data.y, 7.5);
-                     obj.rotation.x += 0.01;
-                     obj.rotation.y += 0.01;
-                     obj.visible = !(data.respawnTime > Date.now());
-                     break;
-            }
-        }
-
         function render() {
-            // Main rendering is now handled by Three.js
-            renderer.render(scene, activeCamera);
+            // Clear canvas with top-down background
+            ctx.fillStyle = '#2a2a2a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
             
-            // UI rendering on top
-            drawCrosshairOnUI(); // Draw crosshair on a separate 2D context or as HTML
+            // Save context for camera transform
+            ctx.save();
+            ctx.translate(-camera.x, -camera.y);
+            
+            // Draw world
+            drawWorld();
+            drawBuildings();
+            drawWorldItems();
+            drawPlayers();
+            drawBullets();
+            
+            // Restore context
+            ctx.restore();
+            
+            // Draw UI elements
+            drawCrosshair();
             drawMinimap();
         }
 
-        function drawCrosshairOnUI() {
-            // To prevent the crosshair from being part of the 3D world,
-            // we'll manage it in the HTML UI layer.
-            let crosshair = document.getElementById('crosshair');
-            if (!crosshair) {
-                crosshair = document.createElement('div');
-                crosshair.id = 'crosshair';
-                Object.assign(crosshair.style, {
-                    position: 'absolute',
-                    width: '20px',
-                    height: '20px',
-                    border: '2px solid white',
-                    borderRadius: '50%',
-                    transform: 'translate(-50%, -50%)',
-                    pointerEvents: 'none',
-                    zIndex: '1001'
-                });
-                document.getElementById('ui').appendChild(crosshair);
+        function drawWorld() {
+            const gridSize = 20; // Cell size, roughly the player diameter
+            
+            ctx.strokeStyle = '#3a3a3a'; // A darker, more subtle grid color
+            ctx.lineWidth = 1;
+
+            // To improve performance, we only draw the grid that is visible in the camera.
+            const startX = Math.floor(camera.x / gridSize) * gridSize;
+            const startY = Math.floor(camera.y / gridSize) * gridSize;
+            const endX = Math.min(GAME_CONFIG.WORLD_WIDTH, startX + canvas.width + gridSize);
+            const endY = Math.min(GAME_CONFIG.WORLD_HEIGHT, startY + canvas.height + gridSize);
+
+            // Draw vertical grid lines
+            for (let x = startX; x <= endX; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, startY);
+                ctx.lineTo(x, endY);
+                ctx.stroke();
             }
-            crosshair.style.left = `${mouse.x}px`;
-            crosshair.style.top = `${mouse.y}px`;
+
+            // Draw horizontal grid lines
+            for (let y = startY; y <= endY; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(startX, y);
+                ctx.lineTo(endX, y);
+                ctx.stroke();
+            }
+        }
+
+        function drawBuildings() {
+            GAME_CONFIG.BUILDINGS.forEach(building => {
+                // Building shadow
+                ctx.fillStyle = '#1a1a1a';
+                ctx.fillRect(building.x + 3, building.y + 3, building.width, building.height);
+                
+                // Building body
+                ctx.fillStyle = '#34495e';
+                ctx.fillRect(building.x, building.y, building.width, building.height);
+                
+                // Building outline
+                ctx.strokeStyle = '#2c3e50';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(building.x, building.y, building.width, building.height);
+                
+                // Building details (windows/doors)
+                ctx.fillStyle = '#f39c12';
+                const windowSize = 8;
+                const spacing = 20;
+                
+                for (let x = building.x + spacing; x < building.x + building.width - windowSize; x += spacing) {
+                    for (let y = building.y + spacing; y < building.y + building.height - windowSize; y += spacing) {
+                        if (Math.random() > 0.3) {
+                            ctx.fillRect(x, y, windowSize, windowSize);
+                        }
+                    }
+                }
+                
+                // Building type indicator
+                ctx.fillStyle = '#fff';
+                ctx.font = '12px Courier New';
+                ctx.textAlign = 'center';
+                ctx.fillText(building.type, building.x + building.width / 2, building.y + building.height / 2);
+            });
+        }
+
+        function drawWorldItems() {
+            Object.entries(gameState.worldItems || {}).forEach(([itemId, item]) => {
+                if (item.respawnTime > Date.now()) return;
+                
+                ctx.save();
+                ctx.translate(item.x, item.y);
+                
+                if (item.type === 'weapon') {
+                    ctx.fillStyle = '#e74c3c';
+                    ctx.fillRect(-10, -5, 20, 10);
+                    ctx.fillStyle = '#fff';
+                    ctx.font = '10px Courier New';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(item.weapon, 0, -10);
+                } else if (item.type === 'money') {
+                    ctx.fillStyle = '#f1c40f';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 8, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#000';
+                    ctx.font = '8px Courier New';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('$', 0, 3);
+                }
+                
+                ctx.restore();
+            });
+        }
+
+        function drawPlayers() {
+            Object.entries(gameState.players).forEach(([playerId, playerData]) => {
+                if (!playerData || playerData.health <= 0) return;
+                
+                const isMe = playerId === room.clientId;
+                
+                ctx.save();
+                ctx.translate(playerData.x, playerData.y);
+
+                // Draw player as a circle
+                ctx.fillStyle = '#000'; // Black circle as requested
+                
+                ctx.beginPath();
+                ctx.arc(0, 0, 10, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Draw outline for other players
+                if (!isMe) {
+                    ctx.strokeStyle = getGangColor(playerData.gang);
+                    ctx.lineWidth = 3;
+                    ctx.stroke(); // This strokes the circle path
+                }
+
+                // Draw line of sight cone
+                ctx.rotate(playerData.angle || 0);
+
+                ctx.fillStyle = 'rgba(52, 152, 219, 0.5)'; // Light blue with 50% transparency
+                
+                const coneAngle = Math.PI / 2; // 90 degrees (quarter circle)
+                const coneRadius = 60; // How far the cone extends
+                
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.arc(0, 0, coneRadius, -coneAngle / 2, coneAngle / 2);
+                ctx.closePath();
+                ctx.fill();
+                
+                ctx.restore();
+                
+                // Name and health bar (always upright)
+                ctx.fillStyle = '#fff';
+                ctx.font = '12px Courier New';
+                ctx.textAlign = 'center';
+                ctx.fillText(playerData.username, playerData.x, playerData.y - 25);
+                
+                // Health bar
+                const healthPercent = playerData.health / playerData.maxHealth;
+                ctx.fillStyle = '#333';
+                ctx.fillRect(playerData.x - 20, playerData.y - 40, 40, 6);
+                ctx.fillStyle = healthPercent > 0.5 ? '#2ecc71' : healthPercent > 0.25 ? '#f39c12' : '#e74c3c';
+                ctx.fillRect(playerData.x - 20, playerData.y - 40, 40 * healthPercent, 6);
+            });
+        }
+
+        function drawBullets() {
+            Object.entries(gameState.bullets || {}).forEach(([bulletId, bullet]) => {
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(bullet.x, bullet.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Bullet trail
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(bullet.x, bullet.y);
+                ctx.lineTo(bullet.x - bullet.vx * 0.1, bullet.y - bullet.vy * 0.1);
+                ctx.stroke();
+            });
+        }
+
+        function drawCrosshair() {
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(mouse.x - 10, mouse.y);
+            ctx.lineTo(mouse.x + 10, mouse.y);
+            ctx.moveTo(mouse.x, mouse.y - 10);
+            ctx.lineTo(mouse.x, mouse.y + 10);
+            ctx.stroke();
         }
 
         function drawMinimap() {
@@ -1437,8 +1294,26 @@
                    rect1.y + rect1.height > rect2.y;
         }
 
-        // Start the game
-        initGame();
+        // Bot Detection
+        const isBot = () => {
+            return (
+                navigator.webdriver ||
+                (window.chrome === undefined && /HeadlessChrome/.test(window.navigator.userAgent)) ||
+                (navigator.plugins.length === 0 && navigator.languages === "") ||
+                (window.outerWidth === 0 && window.outerHeight === 0)
+            );
+        };
+
+        // Start the game, or show bot screen
+        if (isBot()) {
+            document.getElementById('botOverlay').style.display = 'flex';
+            // Stop everything else from running
+            if (window.stop) {
+                window.stop();
+            }
+        } else {
+            initGame();
+        }
     </script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
 </body>
