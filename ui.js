@@ -1,10 +1,13 @@
 import { gameState, room, minimapCtx } from './game.js';
-import { keyMappings, saveKeyMappings } from './player.js';
+import { keyMappings, saveKeyMappings, setMovePathToPoint } from './player.js';
 import { GAME_CONFIG } from './config.js';
+
+let contextMenuTarget = null;
 
 export function initUI() {
     setupControlsUI();
     document.getElementById('minimapToggle').addEventListener('click', toggleMinimap);
+    setupContextMenu();
     updateControlsDisplay();
 }
 
@@ -16,6 +19,78 @@ function setupControlsUI() {
             closeControlsModal();
         }
     });
+}
+
+function setupContextMenu() {
+    const contextMenu = document.getElementById('playerContextMenu');
+
+    document.addEventListener('click', (e) => {
+        if (!contextMenu.contains(e.target)) {
+            hideContextMenu();
+        }
+    });
+
+    document.getElementById('contextWalkHere').addEventListener('click', () => {
+        if (contextMenuTarget && contextMenuTarget.position) {
+            setMovePathToPoint(contextMenuTarget.position.x, contextMenuTarget.position.z);
+        }
+        hideContextMenu();
+    });
+
+    document.getElementById('contextPlug').addEventListener('click', () => {
+        alert('Feature coming soon: Send a friend request (Plug).');
+        hideContextMenu();
+    });
+
+    document.getElementById('contextSwap').addEventListener('click', () => {
+        alert('Feature coming soon: Send a trade request (Swap).');
+        hideContextMenu();
+    });
+
+    document.getElementById('contextShakedown').addEventListener('click', () => {
+        alert('Feature coming soon: View player inventory (Shakedown).');
+        hideContextMenu();
+    });
+    
+    document.getElementById('contextMarkHostile').addEventListener('click', () => {
+        alert('Feature coming soon: Mark player as hostile for quick attacks.');
+        hideContextMenu();
+    });
+
+    document.getElementById('contextCancel').addEventListener('click', () => {
+        hideContextMenu();
+    });
+}
+
+export function showContextMenu(x, y, target) {
+    const contextMenu = document.getElementById('playerContextMenu');
+    contextMenu.style.display = 'block';
+    
+    // Position the menu, ensuring it stays within the viewport
+    const menuWidth = contextMenu.offsetWidth;
+    const menuHeight = contextMenu.offsetHeight;
+    const { innerWidth, innerHeight } = window;
+
+    let left = x;
+    if (x + menuWidth > innerWidth) {
+        left = x - menuWidth;
+    }
+
+    let top = y;
+    if (y + menuHeight > innerHeight) {
+        top = y - menuHeight;
+    }
+    
+    contextMenu.style.left = `${left}px`;
+    contextMenu.style.top = `${top}px`;
+    
+    contextMenuTarget = target;
+}
+
+export function hideContextMenu() {
+    const contextMenu = document.getElementById('playerContextMenu');
+    contextMenu.style.display = 'none';
+    contextMenuTarget = null;
 }
 
 export function toggleMinimap() {

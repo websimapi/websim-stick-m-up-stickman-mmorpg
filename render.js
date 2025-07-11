@@ -6,7 +6,7 @@ import { getGangColor } from './ui.js';
 // Three.js Variables
 let scene, threeCamera, renderer, groundPlane;
 export let raycaster;
-const threePlayers = {};
+export const threePlayers = {};
 const threeBullets = {};
 const threeWorldItems = {};
 const threeBuildings = {};

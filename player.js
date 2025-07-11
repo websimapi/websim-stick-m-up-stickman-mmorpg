@@ -1,7 +1,7 @@
 import { player, gameState, room, keys, mouse, canvas } from './game.js';
 import { GAME_CONFIG } from './config.js';
-import { addChatMessage, toggleGangUI, toggleMinimap } from './ui.js';
-import { raycaster, groundPlane, threeCamera } from './render.js';
+import { addChatMessage, toggleGangUI, toggleMinimap, showContextMenu } from './ui.js';
+import { raycaster, groundPlane, threeCamera, threePlayers } from './render.js';
 import * as THREE from 'three';
 import { findPath } from './pathfinding.js';
 
@@ -69,6 +69,12 @@ function setupControls() {
     canvas.addEventListener('mousedown', (e) => {
         if (e.button === 0) {
             mouse.down = true;
+
+            // Check for player click first
+            if (handlePlayerClick(e)) {
+                return; // Stop further processing if a player was clicked
+            }
+
             // Clear WASD input to prioritize click
             keys[keyMappings.MOVE_FORWARD.key] = false;
             keys[keyMappings.MOVE_BACKWARD.key] = false;
@@ -94,6 +100,47 @@ function setupControls() {
     
     // Prevent right-click menu
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
+function handlePlayerClick(event) {
+    const mouseNDC = new THREE.Vector2();
+    mouseNDC.x = (event.clientX / window.innerWidth) * 2 - 1;
+    mouseNDC.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+    raycaster.setFromCamera(mouseNDC, threeCamera);
+
+    const playerModels = Object.values(threePlayers);
+    const intersects = raycaster.intersectObjects(playerModels, true);
+
+    if (intersects.length > 0) {
+        let clickedObject = intersects[0].object;
+        let parentGroup = null;
+
+        // Find the top-level group for the player
+        while (clickedObject.parent && clickedObject.parent !== threeCamera.parent) {
+            if (Object.values(threePlayers).includes(clickedObject.parent)) {
+                parentGroup = clickedObject.parent;
+                break;
+            }
+            clickedObject = clickedObject.parent;
+        }
+
+        if (parentGroup) {
+            for (const [clientId, model] of Object.entries(threePlayers)) {
+                if (model === parentGroup && clientId !== room.clientId) {
+                    // We clicked on another player
+                    showContextMenu(event.clientX, event.clientY, {
+                        id: clientId,
+                        position: model.position,
+                        data: gameState.players[clientId]
+                    });
+                    return true; // Indicates a player was clicked
+                }
+            }
+        }
+    }
+
+    return false; // No player was clicked
 }
 
 export function updatePlayer(deltaTime) {
@@ -207,12 +254,16 @@ function setMovePath() {
     const intersectionResult = raycaster.ray.intersectPlane(groundPlane, intersectionPoint);
 
     if (intersectionResult) {
-        const startPos = { x: player.x, y: player.y };
-        const endPos = { x: intersectionPoint.x, y: intersectionPoint.z };
-        const newPath = findPath(startPos, endPos);
-        if (newPath && newPath.length > 0) {
-            player.path = newPath;
-        }
+        setMovePathToPoint(intersectionPoint.x, intersectionPoint.z);
+    }
+}
+
+export function setMovePathToPoint(x, z) {
+    const startPos = { x: player.x, y: player.y };
+    const endPos = { x, y: z };
+    const newPath = findPath(startPos, endPos);
+    if (newPath && newPath.length > 0) {
+        player.path = newPath;
     }
 }
 
