@@ -917,58 +917,32 @@
         }
 
         function drawWorld() {
-            // Draw street grid pattern more accurately
-            ctx.setLineDash([]);
+            const gridSize = 40; // Cell size, roughly twice the player diameter
+            
+            ctx.strokeStyle = '#3a3a3a'; // A darker, more subtle grid color
+            ctx.lineWidth = 1;
 
-            // Vertical lines
-            for (let x = 0; x <= GAME_CONFIG.WORLD_WIDTH; x += 50) {
-                if (x % 200 === 0) {
-                    // Major grid lines (every 200 units)
-                    ctx.strokeStyle = '#444';
-                    ctx.lineWidth = 2;
-                    ctx.setLineDash([]);
-                } else if (x % 100 === 0) {
-                    // Medium grid lines (every 100 units)
-                    ctx.strokeStyle = '#666';
-                    ctx.lineWidth = 1;
-                    ctx.setLineDash([5, 5]);
-                } else {
-                    // Minor grid lines (every 50 units)
-                    ctx.strokeStyle = '#383838';
-                    ctx.lineWidth = 1;
-                    ctx.setLineDash([2, 8]);
-                }
+            // To improve performance, we only draw the grid that is visible in the camera.
+            const startX = Math.floor(camera.x / gridSize) * gridSize;
+            const startY = Math.floor(camera.y / gridSize) * gridSize;
+            const endX = Math.min(GAME_CONFIG.WORLD_WIDTH, startX + canvas.width + gridSize);
+            const endY = Math.min(GAME_CONFIG.WORLD_HEIGHT, startY + canvas.height + gridSize);
+
+            // Draw vertical grid lines
+            for (let x = startX; x <= endX; x += gridSize) {
                 ctx.beginPath();
-                ctx.moveTo(x, 0);
-                ctx.lineTo(x, GAME_CONFIG.WORLD_HEIGHT);
+                ctx.moveTo(x, startY);
+                ctx.lineTo(x, endY);
                 ctx.stroke();
             }
-            
-            // Horizontal lines
-            for (let y = 0; y <= GAME_CONFIG.WORLD_HEIGHT; y += 50) {
-                if (y % 200 === 0) {
-                    // Major grid lines
-                    ctx.strokeStyle = '#444';
-                    ctx.lineWidth = 2;
-                    ctx.setLineDash([]);
-                } else if (y % 100 === 0) {
-                    // Medium grid lines
-                    ctx.strokeStyle = '#666';
-                    ctx.lineWidth = 1;
-                    ctx.setLineDash([5, 5]);
-                } else {
-                    // Minor grid lines
-                    ctx.strokeStyle = '#383838';
-                    ctx.lineWidth = 1;
-                    ctx.setLineDash([2, 8]);
-                }
+
+            // Draw horizontal grid lines
+            for (let y = startY; y <= endY; y += gridSize) {
                 ctx.beginPath();
-                ctx.moveTo(0, y);
-                ctx.lineTo(GAME_CONFIG.WORLD_WIDTH, y);
+                ctx.moveTo(startX, y);
+                ctx.lineTo(endX, y);
                 ctx.stroke();
             }
-            
-            ctx.setLineDash([]); // Reset line dash
         }
 
         function drawBuildings() {
