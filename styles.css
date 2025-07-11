@@ -45,7 +45,7 @@ body {
     pointer-events: all;
     display: flex;
     flex-direction: row; /* Main axis is row */
-    align-items: flex-start; /* Align items to the top */
+    align-items: center; /* Align items to the top */
     gap: 10px;
     flex-wrap: wrap;
 }
@@ -315,8 +315,6 @@ body {
 #weaponSlots {
     display: flex;
     gap: 5px;
-    width: 100%; /* Take full width of the wrapped line */
-    margin-top: 10px; /* Add space above the slots */
 }
 
 .weapon-slot {
