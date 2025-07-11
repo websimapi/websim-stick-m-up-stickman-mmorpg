@@ -74,10 +74,13 @@ body {
 }
 
 #playerGangIcon {
-    width: 54px; /* Match height of PFP + border */
-    height: 54px;
+    position: absolute;
+    bottom: -2px;
+    left: -4px;
+    width: 24px;
+    height: 24px;
     pointer-events: all;
-    align-self: flex-start; /* Align to the top of the flex container */
+    z-index: 1;
 }
 
 /* Old structure cleanup */
