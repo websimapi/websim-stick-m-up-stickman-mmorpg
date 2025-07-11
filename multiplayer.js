@@ -76,8 +76,6 @@ export async function initMultiplayer() {
     const spawnPoint = getSpawnPoint();
     player.x = spawnPoint.x;
     player.y = spawnPoint.y;
-    player.vx = 0;
-    player.vy = 0;
 
     // Initialize player presence
     room.updatePresence({
