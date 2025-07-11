@@ -147,12 +147,15 @@ body {
     border-radius: 8px;
     pointer-events: all;
     overflow: visible; /* Allow toggle button to be positioned outside */
-    transition: width 0.3s ease, height 0.3s ease;
+    transition: width 0.3s ease, height 0.3s ease, padding 0.3s ease, border-width 0.3s ease, opacity 0.3s ease;
 }
 
 #minimap.minimized {
-    width: 30px;
-    height: 30px;
+    width: 0;
+    height: 0;
+    padding: 0;
+    border-width: 0;
+    opacity: 0;
 }
 
 #minimap.minimized #minimapCanvas {
