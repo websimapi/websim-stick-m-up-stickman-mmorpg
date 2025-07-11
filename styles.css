@@ -539,7 +539,7 @@ body {
         height: 150px;
     }
     
-    #minimap, #gangInfo {
+    #minimapContainer, #gangInfo {
         width: 150px;
         height: 150px;
     }
