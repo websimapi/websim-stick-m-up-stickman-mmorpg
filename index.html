@@ -237,6 +237,29 @@
             font-weight: bold;
         }
 
+        #botOverlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #000;
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #botOverlay.visible {
+            display: flex;
+        }
+
+        #botImage {
+            max-width: 90%;
+            max-height: 90%;
+            object-fit: contain;
+        }
+
         @media (max-width: 768px) {
             #hud {
                 font-size: 12px;
@@ -343,8 +366,8 @@
         </div>
     </div>
 
-    <div id="botOverlay" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: #000; z-index: 9999; justify-content: center; align-items: center;">
-        <img src="https://api.websim.com/a/6f82c832-1955-4735-b187-feafb208d914" alt="Bot detected" style="max-width: 90%; max-height: 90%; object-fit: contain;">
+    <div id="botOverlay">
+        <img id="botImage" src="https://api.websim.com/a/6f82c832-1955-4735-b187-feafb208d914" alt="Bot detected">
     </div>
 
     <script type="module">
@@ -1306,7 +1329,7 @@
 
         // Start the game, or show bot screen
         if (isBot()) {
-            document.getElementById('botOverlay').style.display = 'flex';
+            document.getElementById('botOverlay').classList.add('visible');
             // Stop everything else from running
             if (window.stop) {
                 window.stop();
