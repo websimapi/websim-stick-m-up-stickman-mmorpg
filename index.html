@@ -4,15 +4,257 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stick-M Up - Stickman MMORPG</title>
-    <link rel="stylesheet" href="styles.css">
-    <script type="importmap">
-    {
-      "imports": {
-        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-        "pathfinding": "https://esm.sh/pathfinding"
-      }
-    }
-    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            color: #fff;
+            overflow: hidden;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #gameCanvas {
+            display: block;
+            background: linear-gradient(to bottom, #2c3e50, #34495e);
+            cursor: crosshair;
+        }
+
+        #ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        #hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #444;
+            border-radius: 8px;
+            padding: 15px;
+            font-size: 14px;
+            color: #fff;
+            pointer-events: all;
+            min-width: 250px;
+        }
+
+        #playerInfo {
+            margin-bottom: 10px;
+        }
+
+        .stat-bar {
+            display: flex;
+            align-items: center;
+            margin: 5px 0;
+        }
+
+        .stat-label {
+            width: 60px;
+            font-weight: bold;
+        }
+
+        .bar {
+            flex: 1;
+            height: 15px;
+            background: #333;
+            border: 1px solid #555;
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 0 5px;
+        }
+
+        .bar-fill {
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+
+        .health-bar { background: #e74c3c; }
+        .mana-bar { background: #3498db; }
+        .exp-bar { background: #f39c12; }
+
+        #weaponInfo {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #555;
+        }
+
+        #chatContainer {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            width: 400px;
+            height: 200px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #444;
+            border-radius: 8px;
+            pointer-events: all;
+        }
+
+        #chatMessages {
+            height: 160px;
+            overflow-y: auto;
+            padding: 10px;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        #chatInput {
+            width: 100%;
+            height: 40px;
+            background: #333;
+            border: none;
+            border-top: 1px solid #555;
+            color: #fff;
+            padding: 10px;
+            font-family: inherit;
+            font-size: 12px;
+        }
+
+        #chatInput:focus {
+            outline: none;
+            background: #444;
+        }
+
+        #minimap {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 200px;
+            height: 200px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #444;
+            border-radius: 8px;
+            pointer-events: all;
+        }
+
+        #gangInfo {
+            position: absolute;
+            top: 230px;
+            right: 10px;
+            width: 200px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #444;
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 12px;
+            pointer-events: all;
+        }
+
+        .gang-red { border-color: #e74c3c; }
+        .gang-blue { border-color: #3498db; }
+        .gang-green { border-color: #2ecc71; }
+        .gang-yellow { border-color: #f1c40f; }
+
+        #controls {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #444;
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 11px;
+            color: #aaa;
+            pointer-events: all;
+        }
+
+        #loadingScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .loading-title {
+            font-size: 48px;
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+
+        .loading-subtitle {
+            font-size: 18px;
+            color: #bbb;
+            margin-bottom: 30px;
+        }
+
+        .loading-bar {
+            width: 300px;
+            height: 6px;
+            background: #333;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .loading-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #e74c3c, #f39c12);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .message {
+            padding: 2px 0;
+        }
+
+        .message.system {
+            color: #f39c12;
+            font-style: italic;
+        }
+
+        .message.gang {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+
+        .message.kill {
+            color: #ff6b6b;
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            #hud {
+                font-size: 12px;
+                padding: 10px;
+                min-width: 200px;
+            }
+            
+            #chatContainer {
+                width: 300px;
+                height: 150px;
+            }
+            
+            #minimap, #gangInfo {
+                width: 150px;
+                height: 150px;
+            }
+        }
+    </style>
 </head>
 <body>
     <div id="gameContainer">
@@ -20,37 +262,11 @@
         
         <div id="ui">
             <div id="hud">
+                <div id="playerInfo">
+                    <div><strong id="playerName">Loading...</strong></div>
+                    <div>Level: <span id="playerLevel">1</span> | Gang: <span id="playerGang">None</span></div>
+                </div>
                 
-                <div id="player-info-container">
-                    <div id="pfp-and-name">
-                        <div id="pfp-wrapper">
-                            <img id="playerAvatar" src="" alt="PFP">
-                            <img id="playerGangIcon" src="neutral-gang-icon.png" alt="Gang Icon">
-                            <span id="playerLevel" title="Level">1</span>
-                        </div>
-                        <div id="name-and-money">
-                            <strong id="playerName">Loading...</strong>
-                            <div id="moneyDisplay">
-                                <img src="money-icon.png" alt="$" id="moneyIcon" />
-                                <span id="playerMoney">0</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div id="weaponSlots">
-                    <div class="weapon-slot" id="weaponSlot1">
-                        <span class="weapon-name">Fists</span>
-                        <img src="" alt="" class="weapon-image">
-                    </div>
-                    <div class="weapon-slot" id="weaponSlot2">
-                        <span class="weapon-name">Empty</span>
-                        <img src="" alt="" class="weapon-image" style="display: none;">
-                    </div>
-                </div>
-            </div>
-            
-            <div id="hud-stats-bars">
                 <div class="stat-bar">
                     <span class="stat-label">HP:</span>
                     <div class="bar">
@@ -74,18 +290,16 @@
                     </div>
                     <span id="expText">0/100</span>
                 </div>
-            </div>
-            
-            <div id="weaponInfo">
-                <div>Weapon: <span id="currentWeapon">Fists</span></div>
-                <div>Damage: <span id="weaponDamage">10</span></div>
-            </div>
-            
-            <div id="minimapContainer">
-                <div id="minimap">
-                    <canvas id="minimapCanvas"></canvas>
+                
+                <div id="weaponInfo">
+                    <div>Weapon: <span id="currentWeapon">Fists</span></div>
+                    <div>Damage: <span id="weaponDamage">10</span></div>
+                    <div>Money: $<span id="playerMoney">0</span></div>
                 </div>
-                <button id="minimapToggle">-</button>
+            </div>
+            
+            <div id="minimap">
+                <canvas id="minimapCanvas" width="180" height="180"></canvas>
             </div>
             
             <div id="gangInfo">
@@ -107,18 +321,16 @@
                 <input type="text" id="chatInput" placeholder="Type to chat... (Press Enter)" />
             </div>
             
-            <div id="bottomRightUI">
-                <!-- This container is now empty, content moved to #hud -->
-            </div>
-            
             <div id="controls">
-                <div id="controlsIcon" title="Click to edit controls">&#9881;</div>
-                <div id="controlsPanel">
-                    <div><strong>Controls:</strong></div>
-                    <div id="controlsList">
-                        <!-- Controls will be populated by JS -->
-                    </div>
-                </div>
+                <div><strong>Controls:</strong></div>
+                <div>WASD - Move</div>
+                <div>Mouse - Aim & Attack</div>
+                <div>Space - Jump</div>
+                <div>E - Interact</div>
+                <div>R - Reload</div>
+                <div>1-4 - Switch Weapons</div>
+                <div>G - Join Gang</div>
+                <div>T - Chat</div>
             </div>
         </div>
         
@@ -131,32 +343,978 @@
         </div>
     </div>
 
-    <!-- Controls Modal -->
-    <div id="controlsModal">
-        <div id="controlsModalContent">
-            <div class="controls-header">
-                <h2>Edit Controls</h2>
-                <button id="closeControlsModal">&times;</button>
-            </div>
-            <div id="keybindsContainer">
-                <!-- Keybinds will be populated by JS -->
-            </div>
-        </div>
+    <div id="botOverlay" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: #000; z-index: 9999; justify-content: center; align-items: center;">
+        <img src="https://api.websim.com/a/6f82c832-1955-4735-b187-feafb208d914" alt="Bot detected" style="max-width: 90%; max-height: 90%; object-fit: contain;">
     </div>
 
-    <!-- Player Context Menu -->
-    <div id="playerContextMenu">
-        <ul>
-            <li id="contextWalkHere">Walk Here</li>
-            <li id="contextPlug">Plug</li>
-            <li id="contextSwap">Swap</li>
-            <li id="contextShakedown">Shakedown</li>
-            <li id="contextMarkHostile">Mark Hostile</li>
-            <li id="contextCancel">Cancel</li>
-        </ul>
-    </div>
+    <script type="module">
+        // Game Configuration
+        const GAME_CONFIG = {
+            WORLD_WIDTH: 2000,
+            WORLD_HEIGHT: 1200,
+            PLAYER_SPEED: 200,
+            // Remove jump and gravity for top-down
+            GANGS: ['red', 'blue', 'green', 'yellow'],
+            WEAPONS: {
+                fists: { damage: 10, range: 30, speed: 2, cost: 0 },
+                knife: { damage: 25, range: 40, speed: 3, cost: 50 },
+                bat: { damage: 35, range: 50, speed: 1.5, cost: 100 },
+                pistol: { damage: 40, range: 200, speed: 2, cost: 200 },
+                rifle: { damage: 60, range: 300, speed: 1, cost: 500 }
+            },
+            BUILDINGS: [
+                { x: 100, y: 200, width: 200, height: 150, type: 'apartment' },
+                { x: 400, y: 300, width: 150, height: 100, type: 'shop' },
+                { x: 650, y: 150, width: 100, height: 120, type: 'alley' },
+                { x: 850, y: 400, width: 250, height: 200, type: 'warehouse' },
+                { x: 1200, y: 250, width: 180, height: 140, type: 'bank' },
+                { x: 1500, y: 350, width: 200, height: 180, type: 'casino' }
+            ]
+        };
 
-    <script type="module" src="game.js"></script>
+        // Game State
+        let gameState = {
+            players: {},
+            bullets: {},
+            pickups: {},
+            territories: {},
+            gangScores: { red: 0, blue: 0, green: 0, yellow: 0 },
+            worldItems: {}
+        };
+
+        // Player State
+        let player = {
+            x: 400,
+            y: 400,
+            vx: 0,
+            vy: 0,
+            health: 100,
+            maxHealth: 100,
+            mana: 50,
+            maxMana: 50,
+            level: 1,
+            exp: 0,
+            expToNext: 100,
+            money: 0,
+            gang: null,
+            weapon: 'fists',
+            kills: 0,
+            deaths: 0,
+            lastShot: 0,
+            angle: 0 // Add rotation angle for top-down
+        };
+
+        // Game Variables
+        let canvas, ctx, minimapCanvas, minimapCtx;
+        let room;
+        let keys = {};
+        let mouse = { x: 0, y: 0, down: false };
+        let camera = { x: 0, y: 0 };
+        let lastTime = 0;
+        let gameRunning = false;
+
+        // Initialize Game
+        async function initGame() {
+            // Setup Canvas
+            canvas = document.getElementById('gameCanvas');
+            ctx = canvas.getContext('2d');
+            minimapCanvas = document.getElementById('minimapCanvas');
+            minimapCtx = minimapCanvas.getContext('2d');
+            
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // Setup Controls
+            setupControls();
+            
+            // Initialize Multiplayer
+            await initMultiplayer();
+            
+            // Start Game Loop
+            gameRunning = true;
+            gameLoop();
+            
+            // Hide loading screen
+            document.getElementById('loadingScreen').style.display = 'none';
+        }
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        function setupControls() {
+            // Keyboard
+            document.addEventListener('keydown', (e) => {
+                keys[e.key.toLowerCase()] = true;
+                
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const chatInput = document.getElementById('chatInput');
+                    if (document.activeElement === chatInput) {
+                        sendChatMessage();
+                    } else {
+                        chatInput.focus();
+                    }
+                }
+                
+                if (e.key === 'g' || e.key === 'G') {
+                    cycleGang();
+                }
+                
+                if (e.key >= '1' && e.key <= '4') {
+                    switchWeapon(parseInt(e.key) - 1);
+                }
+            });
+            
+            document.addEventListener('keyup', (e) => {
+                keys[e.key.toLowerCase()] = false;
+            });
+            
+            // Mouse
+            canvas.addEventListener('mousemove', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                mouse.x = e.clientX - rect.left;
+                mouse.y = e.clientY - rect.top;
+            });
+            
+            canvas.addEventListener('mousedown', (e) => {
+                if (e.button === 0) {
+                    mouse.down = true;
+                    handleAttack();
+                }
+            });
+            
+            canvas.addEventListener('mouseup', (e) => {
+                if (e.button === 0) {
+                    mouse.down = false;
+                }
+            });
+            
+            // Prevent right-click menu
+            canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+        }
+
+        async function initMultiplayer() {
+            room = new WebsimSocket();
+            await room.initialize();
+            
+            // Update loading progress
+            document.getElementById('loadingFill').style.width = '50%';
+            
+            // Initialize player data
+            const playerData = room.peers[room.clientId];
+            document.getElementById('playerName').textContent = playerData.username;
+            
+            // Subscribe to room updates
+            room.subscribeRoomState((roomState) => {
+                gameState = { ...gameState, ...roomState };
+                updateGangScores();
+            });
+            
+            room.subscribePresence((presence) => {
+                // Update players from presence
+                Object.entries(presence).forEach(([clientId, playerData]) => {
+                    if (playerData) {
+                        gameState.players[clientId] = playerData;
+                    }
+                });
+            });
+            
+            // Handle presence update requests (damage, etc.)
+            room.subscribePresenceUpdateRequests((request, fromClientId) => {
+                handlePresenceUpdateRequest(request, fromClientId);
+            });
+            
+            // Handle events
+            room.onmessage = (event) => {
+                handleGameEvent(event.data);
+            };
+            
+            // Initialize player presence
+            room.updatePresence({
+                ...player,
+                username: playerData.username,
+                avatarUrl: playerData.avatarUrl
+            });
+            
+            // Initialize room state if needed
+            if (!gameState.gangScores) {
+                room.updateRoomState({
+                    gangScores: { red: 0, blue: 0, green: 0, yellow: 0 },
+                    territories: {},
+                    worldItems: generateWorldItems()
+                });
+            }
+            
+            document.getElementById('loadingFill').style.width = '100%';
+        }
+
+        function generateWorldItems() {
+            const items = {};
+            
+            // Generate weapon pickups
+            const weaponNames = Object.keys(GAME_CONFIG.WEAPONS);
+            for (let i = 0; i < 10; i++) {
+                const weaponName = weaponNames[Math.floor(Math.random() * weaponNames.length)];
+                items[`weapon_${i}`] = {
+                    type: 'weapon',
+                    weapon: weaponName,
+                    x: Math.random() * GAME_CONFIG.WORLD_WIDTH,
+                    y: Math.random() * GAME_CONFIG.WORLD_HEIGHT,
+                    respawnTime: 0
+                };
+            }
+            
+            // Generate money pickups
+            for (let i = 0; i < 20; i++) {
+                items[`money_${i}`] = {
+                    type: 'money',
+                    amount: Math.floor(Math.random() * 50) + 10,
+                    x: Math.random() * GAME_CONFIG.WORLD_WIDTH,
+                    y: Math.random() * GAME_CONFIG.WORLD_HEIGHT,
+                    respawnTime: 0
+                };
+            }
+            
+            return items;
+        }
+
+        function handlePresenceUpdateRequest(request, fromClientId) {
+            const currentPresence = room.presence[room.clientId];
+            
+            switch (request.type) {
+                case 'damage':
+                    if (currentPresence.health > 0) {
+                        const newHealth = Math.max(0, currentPresence.health - request.damage);
+                        const isDead = newHealth <= 0;
+                        
+                        room.updatePresence({
+                            ...currentPresence,
+                            health: newHealth,
+                            deaths: isDead ? currentPresence.deaths + 1 : currentPresence.deaths
+                        });
+                        
+                        if (isDead) {
+                            handleDeath();
+                            // Award kill to attacker
+                            room.requestPresenceUpdate(fromClientId, {
+                                type: 'kill',
+                                victim: room.clientId
+                            });
+                        }
+                    }
+                    break;
+                    
+                case 'kill':
+                    const updatedPresence = room.presence[room.clientId];
+                    room.updatePresence({
+                        ...updatedPresence,
+                        kills: updatedPresence.kills + 1,
+                        exp: updatedPresence.exp + 50,
+                        money: updatedPresence.money + 25
+                    });
+                    
+                    addChatMessage(`${updatedPresence.username} eliminated ${request.victim}!`, 'kill');
+                    break;
+            }
+        }
+
+        function handleDeath() {
+            // Respawn player
+            player.x = Math.random() * GAME_CONFIG.WORLD_WIDTH;
+            player.y = Math.random() * GAME_CONFIG.WORLD_HEIGHT;
+            player.vx = 0;
+            player.vy = 0;
+            player.health = player.maxHealth;
+            player.weapon = 'fists';
+            
+            // Broadcast respawn effect
+            room.send({
+                type: 'death',
+                playerId: room.clientId,
+                x: player.x,
+                y: player.y
+            });
+        }
+
+        function handleGameEvent(event) {
+            switch (event.type) {
+                case 'connected':
+                    addChatMessage(`${event.username} joined the game`, 'system');
+                    break;
+                    
+                case 'disconnected':
+                    addChatMessage(`${event.username} left the game`, 'system');
+                    delete gameState.players[event.clientId];
+                    break;
+                    
+                case 'chat':
+                    const playerData = gameState.players[event.clientId];
+                    if (playerData) {
+                        addChatMessage(`${playerData.username}: ${event.message}`);
+                    }
+                    break;
+                    
+                case 'shot':
+                    createBullet(event.bullet);
+                    break;
+                    
+                case 'death':
+                    createDeathEffect(event.x, event.y);
+                    break;
+                    
+                case 'gang_join':
+                    addChatMessage(`${event.username} joined ${event.gang} gang!`, 'gang');
+                    break;
+            }
+        }
+
+        function gameLoop(currentTime = 0) {
+            if (!gameRunning) return;
+            
+            const deltaTime = (currentTime - lastTime) / 1000;
+            lastTime = currentTime;
+            
+            if (deltaTime < 1) { // Prevent large delta times
+                update(deltaTime);
+                render();
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        function update(deltaTime) {
+            updatePlayer(deltaTime);
+            updateCamera();
+            updateBullets(deltaTime);
+            updateUI();
+        }
+
+        function updatePlayer(deltaTime) {
+            const currentPresence = room.presence[room.clientId];
+            if (!currentPresence || currentPresence.health <= 0) return;
+            
+            // Top-down movement
+            let moveX = 0;
+            let moveY = 0;
+            
+            if (keys['w']) moveY = -1;
+            if (keys['s']) moveY = 1;
+            if (keys['a']) moveX = -1;
+            if (keys['d']) moveX = 1;
+            
+            // Normalize diagonal movement
+            if (moveX !== 0 && moveY !== 0) {
+                moveX *= 0.707;
+                moveY *= 0.707;
+            }
+            
+            player.vx = moveX * GAME_CONFIG.PLAYER_SPEED;
+            player.vy = moveY * GAME_CONFIG.PLAYER_SPEED;
+            
+            // Calculate player angle based on mouse position
+            const worldMouseX = mouse.x + camera.x;
+            const worldMouseY = mouse.y + camera.y;
+            const dx = worldMouseX - player.x;
+            const dy = worldMouseY - player.y;
+            player.angle = Math.atan2(dy, dx);
+            
+            // Update position
+            player.x += player.vx * deltaTime;
+            player.y += player.vy * deltaTime;
+            
+            // World bounds
+            player.x = Math.max(25, Math.min(GAME_CONFIG.WORLD_WIDTH - 25, player.x));
+            player.y = Math.max(25, Math.min(GAME_CONFIG.WORLD_HEIGHT - 25, player.y));
+            
+            // Building collisions
+            checkBuildingCollisions();
+            
+            // Check item pickups
+            checkItemPickups();
+            
+            // Update presence
+            room.updatePresence({
+                ...player,
+                username: currentPresence.username,
+                avatarUrl: currentPresence.avatarUrl
+            });
+        }
+
+        function checkBuildingCollisions() {
+            const playerRect = { x: player.x - 12, y: player.y - 12, width: 24, height: 24 };
+            
+            GAME_CONFIG.BUILDINGS.forEach(building => {
+                if (isColliding(playerRect, building)) {
+                    // Simple collision response - push player out
+                    const centerX = building.x + building.width / 2;
+                    const centerY = building.y + building.height / 2;
+                    const dx = player.x - centerX;
+                    const dy = player.y - centerY;
+                    
+                    if (Math.abs(dx) > Math.abs(dy)) {
+                        // Horizontal collision
+                        if (dx > 0) {
+                            player.x = building.x + building.width + 12;
+                        } else {
+                            player.x = building.x - 12;
+                        }
+                        player.vx = 0;
+                    } else {
+                        // Vertical collision
+                        if (dy > 0) {
+                            player.y = building.y + building.height + 12;
+                        } else {
+                            player.y = building.y - 12;
+                        }
+                        player.vy = 0;
+                    }
+                }
+            });
+        }
+
+        function checkItemPickups() {
+            Object.entries(gameState.worldItems || {}).forEach(([itemId, item]) => {
+                if (item.respawnTime > Date.now()) return;
+                
+                const distance = Math.sqrt(
+                    Math.pow(player.x - item.x, 2) + 
+                    Math.pow(player.y - item.y, 2)
+                );
+                
+                if (distance < 30) {
+                    pickupItem(itemId, item);
+                }
+            });
+        }
+
+        function pickupItem(itemId, item) {
+            switch (item.type) {
+                case 'weapon':
+                    player.weapon = item.weapon;
+                    addChatMessage(`Picked up ${item.weapon}!`, 'system');
+                    break;
+                    
+                case 'money':
+                    player.money += item.amount;
+                    addChatMessage(`+$${item.amount}`, 'system');
+                    break;
+            }
+            
+            // Remove item temporarily
+            room.updateRoomState({
+                worldItems: {
+                    [itemId]: {
+                        ...item,
+                        respawnTime: Date.now() + 30000 // 30 seconds
+                    }
+                }
+            });
+        }
+
+        function updateCamera() {
+            camera.x = player.x - canvas.width / 2;
+            camera.y = player.y - canvas.height / 2;
+            
+            // Clamp camera to world bounds
+            camera.x = Math.max(0, Math.min(GAME_CONFIG.WORLD_WIDTH - canvas.width, camera.x));
+            camera.y = Math.max(0, Math.min(GAME_CONFIG.WORLD_HEIGHT - canvas.height, camera.y));
+        }
+
+        function updateBullets(deltaTime) {
+            Object.entries(gameState.bullets || {}).forEach(([bulletId, bullet]) => {
+                bullet.x += bullet.vx * deltaTime;
+                bullet.y += bullet.vy * deltaTime;
+                bullet.lifetime -= deltaTime;
+                
+                // Remove expired bullets
+                if (bullet.lifetime <= 0) {
+                    delete gameState.bullets[bulletId];
+                }
+                
+                // Check player collisions
+                Object.entries(gameState.players).forEach(([playerId, otherPlayer]) => {
+                    if (playerId === bullet.shooterId) return;
+                    
+                    const distance = Math.sqrt(
+                        Math.pow(bullet.x - otherPlayer.x, 2) + 
+                        Math.pow(bullet.y - otherPlayer.y, 2)
+                    );
+                    
+                    if (distance < 15) {
+                        // Hit player
+                        if (playerId === room.clientId) {
+                            // We got hit
+                            room.requestPresenceUpdate(room.clientId, {
+                                type: 'damage',
+                                damage: bullet.damage
+                            });
+                        }
+                        delete gameState.bullets[bulletId];
+                    }
+                });
+            });
+        }
+
+        function updateUI() {
+            const currentPresence = room.presence[room.clientId];
+            if (!currentPresence) return;
+            
+            // Update player info
+            document.getElementById('playerLevel').textContent = currentPresence.level || 1;
+            document.getElementById('playerGang').textContent = currentPresence.gang || 'None';
+            
+            // Update health bar
+            const healthPercent = (currentPresence.health / currentPresence.maxHealth) * 100;
+            document.getElementById('healthBar').style.width = healthPercent + '%';
+            document.getElementById('healthText').textContent = `${currentPresence.health}/${currentPresence.maxHealth}`;
+            
+            // Update mana bar
+            const manaPercent = (currentPresence.mana / currentPresence.maxMana) * 100;
+            document.getElementById('manaBar').style.width = manaPercent + '%';
+            document.getElementById('manaText').textContent = `${currentPresence.mana}/${currentPresence.maxMana}`;
+            
+            // Update exp bar
+            const expPercent = (currentPresence.exp / currentPresence.expToNext) * 100;
+            document.getElementById('expBar').style.width = expPercent + '%';
+            document.getElementById('expText').textContent = `${currentPresence.exp}/${currentPresence.expToNext}`;
+            
+            // Update weapon info
+            document.getElementById('currentWeapon').textContent = currentPresence.weapon || 'fists';
+            const weaponData = GAME_CONFIG.WEAPONS[currentPresence.weapon] || GAME_CONFIG.WEAPONS.fists;
+            document.getElementById('weaponDamage').textContent = weaponData.damage;
+            document.getElementById('playerMoney').textContent = currentPresence.money || 0;
+        }
+
+        function updateGangScores() {
+            if (gameState.gangScores) {
+                document.getElementById('redScore').textContent = gameState.gangScores.red;
+                document.getElementById('blueScore').textContent = gameState.gangScores.blue;
+                document.getElementById('greenScore').textContent = gameState.gangScores.green;
+                document.getElementById('yellowScore').textContent = gameState.gangScores.yellow;
+            }
+        }
+
+        function render() {
+            // Clear canvas with top-down background
+            ctx.fillStyle = '#2a2a2a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Save context for camera transform
+            ctx.save();
+            ctx.translate(-camera.x, -camera.y);
+            
+            // Draw world
+            drawWorld();
+            drawBuildings();
+            drawWorldItems();
+            drawPlayers();
+            drawBullets();
+            
+            // Restore context
+            ctx.restore();
+            
+            // Draw UI elements
+            drawCrosshair();
+            drawMinimap();
+        }
+
+        function drawWorld() {
+            const gridSize = 20; // Cell size, roughly the player diameter
+            
+            ctx.strokeStyle = '#3a3a3a'; // A darker, more subtle grid color
+            ctx.lineWidth = 1;
+
+            // To improve performance, we only draw the grid that is visible in the camera.
+            const startX = Math.floor(camera.x / gridSize) * gridSize;
+            const startY = Math.floor(camera.y / gridSize) * gridSize;
+            const endX = Math.min(GAME_CONFIG.WORLD_WIDTH, startX + canvas.width + gridSize);
+            const endY = Math.min(GAME_CONFIG.WORLD_HEIGHT, startY + canvas.height + gridSize);
+
+            // Draw vertical grid lines
+            for (let x = startX; x <= endX; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, startY);
+                ctx.lineTo(x, endY);
+                ctx.stroke();
+            }
+
+            // Draw horizontal grid lines
+            for (let y = startY; y <= endY; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(startX, y);
+                ctx.lineTo(endX, y);
+                ctx.stroke();
+            }
+        }
+
+        function drawBuildings() {
+            GAME_CONFIG.BUILDINGS.forEach(building => {
+                // Building shadow
+                ctx.fillStyle = '#1a1a1a';
+                ctx.fillRect(building.x + 3, building.y + 3, building.width, building.height);
+                
+                // Building body
+                ctx.fillStyle = '#34495e';
+                ctx.fillRect(building.x, building.y, building.width, building.height);
+                
+                // Building outline
+                ctx.strokeStyle = '#2c3e50';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(building.x, building.y, building.width, building.height);
+                
+                // Building details (windows/doors)
+                ctx.fillStyle = '#f39c12';
+                const windowSize = 8;
+                const spacing = 20;
+                
+                for (let x = building.x + spacing; x < building.x + building.width - windowSize; x += spacing) {
+                    for (let y = building.y + spacing; y < building.y + building.height - windowSize; y += spacing) {
+                        if (Math.random() > 0.3) {
+                            ctx.fillRect(x, y, windowSize, windowSize);
+                        }
+                    }
+                }
+                
+                // Building type indicator
+                ctx.fillStyle = '#fff';
+                ctx.font = '12px Courier New';
+                ctx.textAlign = 'center';
+                ctx.fillText(building.type, building.x + building.width / 2, building.y + building.height / 2);
+            });
+        }
+
+        function drawWorldItems() {
+            Object.entries(gameState.worldItems || {}).forEach(([itemId, item]) => {
+                if (item.respawnTime > Date.now()) return;
+                
+                ctx.save();
+                ctx.translate(item.x, item.y);
+                
+                if (item.type === 'weapon') {
+                    ctx.fillStyle = '#e74c3c';
+                    ctx.fillRect(-10, -5, 20, 10);
+                    ctx.fillStyle = '#fff';
+                    ctx.font = '10px Courier New';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(item.weapon, 0, -10);
+                } else if (item.type === 'money') {
+                    ctx.fillStyle = '#f1c40f';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 8, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#000';
+                    ctx.font = '8px Courier New';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('$', 0, 3);
+                }
+                
+                ctx.restore();
+            });
+        }
+
+        function drawPlayers() {
+            Object.entries(gameState.players).forEach(([playerId, playerData]) => {
+                if (!playerData || playerData.health <= 0) return;
+                
+                const isMe = playerId === room.clientId;
+                
+                ctx.save();
+                ctx.translate(playerData.x, playerData.y);
+
+                // Draw player as a circle
+                ctx.fillStyle = '#000'; // Black circle as requested
+                
+                ctx.beginPath();
+                ctx.arc(0, 0, 10, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Draw outline for other players
+                if (!isMe) {
+                    ctx.strokeStyle = getGangColor(playerData.gang);
+                    ctx.lineWidth = 3;
+                    ctx.stroke(); // This strokes the circle path
+                }
+
+                // Draw line of sight cone
+                ctx.rotate(playerData.angle || 0);
+
+                ctx.fillStyle = 'rgba(52, 152, 219, 0.5)'; // Light blue with 50% transparency
+                
+                const coneAngle = Math.PI / 2; // 90 degrees (quarter circle)
+                const coneRadius = 60; // How far the cone extends
+                
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.arc(0, 0, coneRadius, -coneAngle / 2, coneAngle / 2);
+                ctx.closePath();
+                ctx.fill();
+                
+                ctx.restore();
+                
+                // Name and health bar (always upright)
+                ctx.fillStyle = '#fff';
+                ctx.font = '12px Courier New';
+                ctx.textAlign = 'center';
+                ctx.fillText(playerData.username, playerData.x, playerData.y - 25);
+                
+                // Health bar
+                const healthPercent = playerData.health / playerData.maxHealth;
+                ctx.fillStyle = '#333';
+                ctx.fillRect(playerData.x - 20, playerData.y - 40, 40, 6);
+                ctx.fillStyle = healthPercent > 0.5 ? '#2ecc71' : healthPercent > 0.25 ? '#f39c12' : '#e74c3c';
+                ctx.fillRect(playerData.x - 20, playerData.y - 40, 40 * healthPercent, 6);
+            });
+        }
+
+        function drawBullets() {
+            Object.entries(gameState.bullets || {}).forEach(([bulletId, bullet]) => {
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(bullet.x, bullet.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Bullet trail
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(bullet.x, bullet.y);
+                ctx.lineTo(bullet.x - bullet.vx * 0.1, bullet.y - bullet.vy * 0.1);
+                ctx.stroke();
+            });
+        }
+
+        function drawCrosshair() {
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(mouse.x - 10, mouse.y);
+            ctx.lineTo(mouse.x + 10, mouse.y);
+            ctx.moveTo(mouse.x, mouse.y - 10);
+            ctx.lineTo(mouse.x, mouse.y + 10);
+            ctx.stroke();
+        }
+
+        function drawMinimap() {
+            minimapCtx.fillStyle = '#000';
+            minimapCtx.fillRect(0, 0, 180, 180);
+            
+            // Draw world bounds
+            minimapCtx.strokeStyle = '#666';
+            minimapCtx.lineWidth = 1;
+            minimapCtx.strokeRect(0, 0, 180, 180);
+            
+            // Draw buildings on minimap
+            GAME_CONFIG.BUILDINGS.forEach(building => {
+                const x = (building.x / GAME_CONFIG.WORLD_WIDTH) * 180;
+                const y = (building.y / GAME_CONFIG.WORLD_HEIGHT) * 180;
+                const width = (building.width / GAME_CONFIG.WORLD_WIDTH) * 180;
+                const height = (building.height / GAME_CONFIG.WORLD_HEIGHT) * 180;
+                
+                minimapCtx.fillStyle = '#444';
+                minimapCtx.fillRect(x, y, width, height);
+            });
+            
+            // Draw players
+            Object.entries(gameState.players).forEach(([playerId, playerData]) => {
+                if (!playerData || playerData.health <= 0) return;
+                
+                const x = (playerData.x / GAME_CONFIG.WORLD_WIDTH) * 180;
+                const y = (playerData.y / GAME_CONFIG.WORLD_HEIGHT) * 180;
+                
+                minimapCtx.fillStyle = playerId === room.clientId ? '#fff' : getGangColor(playerData.gang) + '80';
+                minimapCtx.beginPath();
+                minimapCtx.arc(x, y, 3, 0, Math.PI * 2);
+                minimapCtx.fill();
+                
+                // Draw player direction
+                if (playerData.angle !== undefined) {
+                    minimapCtx.save();
+                    minimapCtx.translate(x, y);
+                    minimapCtx.rotate(playerData.angle);
+                    
+                    const coneAngle = Math.PI / 2; // 90 degrees
+                    const coneRadius = 8;
+                    
+                    minimapCtx.fillStyle = playerId === room.clientId ? 'rgba(255, 255, 255, 0.5)' : getGangColor(playerData.gang) + '80';
+                    minimapCtx.beginPath();
+                    minimapCtx.moveTo(0, 0);
+                    minimapCtx.arc(0, 0, coneRadius, -coneAngle / 2, coneAngle / 2);
+                    minimapCtx.closePath();
+                    minimapCtx.fill();
+                    
+                    minimapCtx.restore();
+                }
+            });
+        }
+
+        function getGangColor(gang) {
+            switch (gang) {
+                case 'red': return '#e74c3c';
+                case 'blue': return '#3498db';
+                case 'green': return '#2ecc71';
+                case 'yellow': return '#f1c40f';
+                default: return '#bdc3c7';
+            }
+        }
+
+        function handleAttack() {
+            const currentPresence = room.presence[room.clientId];
+            if (!currentPresence || currentPresence.health <= 0) return;
+            
+            const weapon = GAME_CONFIG.WEAPONS[player.weapon] || GAME_CONFIG.WEAPONS.fists;
+            const now = Date.now();
+            
+            if (now - player.lastShot < 1000 / weapon.speed) return;
+            
+            player.lastShot = now;
+            
+            // Calculate aim direction
+            const worldMouseX = mouse.x + camera.x;
+            const worldMouseY = mouse.y + camera.y;
+            const dx = worldMouseX - player.x;
+            const dy = worldMouseY - player.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            const dirX = dx / distance;
+            const dirY = dy / distance;
+            
+            if (weapon.range > 100) {
+                // Ranged weapon - create bullet
+                const bullet = {
+                    x: player.x,
+                    y: player.y,
+                    vx: dirX * 500,
+                    vy: dirY * 500,
+                    damage: weapon.damage,
+                    shooterId: room.clientId,
+                    lifetime: 2
+                };
+                
+                room.updateRoomState({
+                    bullets: {
+                        [`bullet_${room.clientId}_${now}`]: bullet
+                    }
+                });
+                
+                room.send({
+                    type: 'shot',
+                    bullet: bullet
+                });
+            } else {
+                // Melee weapon - check direct hits
+                Object.entries(gameState.players).forEach(([playerId, otherPlayer]) => {
+                    if (playerId === room.clientId) return;
+                    
+                    const playerDistance = Math.sqrt(
+                        Math.pow(player.x - otherPlayer.x, 2) + 
+                        Math.pow(player.y - otherPlayer.y, 2)
+                    );
+                    
+                    if (playerDistance < weapon.range) {
+                        room.requestPresenceUpdate(playerId, {
+                            type: 'damage',
+                            damage: weapon.damage
+                        });
+                    }
+                });
+            }
+        }
+
+        function cycleGang() {
+            const currentPresence = room.presence[room.clientId];
+            if (!currentPresence) return;
+            
+            const currentGangIndex = GAME_CONFIG.GANGS.indexOf(currentPresence.gang);
+            const nextGangIndex = (currentGangIndex + 1) % GAME_CONFIG.GANGS.length;
+            const newGang = GAME_CONFIG.GANGS[nextGangIndex];
+            
+            room.updatePresence({
+                ...currentPresence,
+                gang: newGang
+            });
+            
+            room.send({
+                type: 'gang_join',
+                gang: newGang,
+                username: currentPresence.username
+            });
+        }
+
+        function switchWeapon(index) {
+            const weapons = Object.keys(GAME_CONFIG.WEAPONS);
+            if (index < weapons.length) {
+                player.weapon = weapons[index];
+            }
+        }
+
+        function sendChatMessage() {
+            const chatInput = document.getElementById('chatInput');
+            const message = chatInput.value.trim();
+            
+            if (message) {
+                room.send({
+                    type: 'chat',
+                    message: message
+                });
+                chatInput.value = '';
+            }
+            
+            chatInput.blur();
+        }
+
+        function addChatMessage(message, type = 'normal') {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            messageDiv.textContent = message;
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            // Remove old messages
+            while (chatMessages.children.length > 50) {
+                chatMessages.removeChild(chatMessages.firstChild);
+            }
+        }
+
+        function createBullet(bulletData) {
+            gameState.bullets[`bullet_${bulletData.shooterId}_${Date.now()}`] = bulletData;
+        }
+
+        function createDeathEffect(x, y) {
+            // Visual death effect could be added here
+            console.log(`Death effect at ${x}, ${y}`);
+        }
+
+        function isColliding(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+
+        // Bot Detection
+        const isBot = () => {
+            return (
+                navigator.webdriver ||
+                (window.chrome === undefined && /HeadlessChrome/.test(window.navigator.userAgent)) ||
+                (navigator.plugins.length === 0 && navigator.languages === "") ||
+                (window.outerWidth === 0 && window.outerHeight === 0)
+            );
+        };
+
+        // Start the game, or show bot screen
+        if (isBot()) {
+            document.getElementById('botOverlay').style.display = 'flex';
+            // Stop everything else from running
+            if (window.stop) {
+                window.stop();
+            }
+        } else {
+            initGame();
+        }
+    </script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
 </body>
 </html>
