@@ -264,21 +264,22 @@ function drawMinimap() {
         const x = (playerData.x / GAME_CONFIG.WORLD_WIDTH) * minimapWidth;
         const y = (playerData.y / GAME_CONFIG.WORLD_HEIGHT) * minimapHeight;
         
-        minimapCtx.fillStyle = playerId === room.clientId ? '#fff' : '#bdc3c780'; // Default color for other players
+        // Player dot
+        minimapCtx.fillStyle = playerId === room.clientId ? '#fff' : '#bdc3c780';
         minimapCtx.beginPath();
         minimapCtx.arc(x, y, 3, 0, Math.PI * 2);
         minimapCtx.fill();
         
-        // Draw player direction
+        // Draw player field-of-view cone
         if (playerData.angle !== undefined) {
             minimapCtx.save();
             minimapCtx.translate(x, y);
-            // Add PI/2 (90 degrees) to align minimap rotation with 3D world rotation
-            minimapCtx.rotate(playerData.angle + Math.PI / 2);
+            // Map game angle (0 = south) to canvas rotation: 0 = east by default,
+            // so rotate by (90° - gameAngle) to point down at 0 and follow game rotation
+            minimapCtx.rotate(Math.PI/2 - playerData.angle);
             
             const coneAngle = Math.PI / 2;
             const coneRadius = 8;
-            
             minimapCtx.fillStyle = playerId === room.clientId ? 'rgba(255, 255, 255, 0.5)' : '#bdc3c780';
             minimapCtx.beginPath();
             minimapCtx.moveTo(0, 0);
