@@ -12,19 +12,28 @@ export function initPlayer() {
 }
 
 function setupControls() {
+    const chatInput = document.getElementById('chatInput');
+
     // Keyboard
     document.addEventListener('keydown', (e) => {
-        keys[e.key.toLowerCase()] = true;
-        
+        const isChatting = document.activeElement === chatInput;
+
         if (e.key === 'Enter') {
             e.preventDefault();
-            const chatInput = document.getElementById('chatInput');
-            if (document.activeElement === chatInput) {
+            if (isChatting) {
                 sendChatMessage();
             } else {
                 chatInput.focus();
             }
+            return;
         }
+
+        if (isChatting) {
+            // When chat is focused, ignore other keys for game actions
+            return;
+        }
+
+        keys[e.key.toLowerCase()] = true;
         
         if (e.key.toLowerCase() === keyMappings.JOIN_GANG.key) {
             cycleGang();
@@ -37,6 +46,7 @@ function setupControls() {
     });
     
     document.addEventListener('keyup', (e) => {
+        // We don't need to check for chat focus here, as releasing a key should always register.
         keys[e.key.toLowerCase()] = false;
     });
     
@@ -57,6 +67,13 @@ function setupControls() {
     canvas.addEventListener('mouseup', (e) => {
         if (e.button === 0) {
             mouse.down = false;
+        }
+    });
+
+    chatInput.addEventListener('focus', () => {
+        // Clear all pressed keys when chat is focused to prevent sticky movement
+        for (const key in keys) {
+            keys[key] = false;
         }
     });
     
