@@ -41,15 +41,29 @@ body {
     background: rgba(0, 0, 0, 0.8);
     border: 2px solid #444;
     border-radius: 8px;
-    padding: 15px;
-    font-size: 14px;
-    color: #fff;
+    padding: 10px;
     pointer-events: all;
-    min-width: 250px;
+    display: flex;
+    align-items: center;
 }
 
 #playerInfo {
-    margin-bottom: 10px;
+    margin-bottom: 0;
+    display: flex;
+    align-items: center;
+}
+
+#playerAvatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: 2px solid #666;
+    margin-right: 10px;
+}
+
+#playerDetails {
+    font-size: 14px;
+    color: #fff;
 }
 
 .stat-bar {
@@ -162,11 +176,70 @@ body {
 .gang-green { border-color: #2ecc71; }
 .gang-yellow { border-color: #f1c40f; }
 
+#bottomRightUI {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    pointer-events: all;
+    z-index: 1001; /* Above controls icon hover panel */
+}
+
+#moneyDisplay {
+    display: flex;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.8);
+    border: 2px solid #444;
+    border-radius: 8px;
+    padding: 5px 10px;
+    color: #f1c40f;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+#moneyIcon {
+    width: 20px;
+    height: 20px;
+    margin-right: 8px;
+}
+
+#weaponSlots {
+    display: flex;
+    gap: 5px;
+}
+
+.weapon-slot {
+    width: 60px;
+    height: 60px;
+    background: rgba(0, 0, 0, 0.8);
+    border: 2px solid #444;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 4px;
+    text-align: center;
+    color: #ccc;
+    font-size: 10px;
+}
+
+.weapon-name {
+    margin-bottom: 2px;
+}
+
+.weapon-image {
+    max-width: 32px;
+    max-height: 32px;
+}
+
 #controls {
     position: absolute;
     bottom: 10px;
     right: 10px;
-    pointer-events: all;
+    pointer-events: none; /* Container doesn't capture events */
 }
 
 #controlsIcon {
@@ -182,6 +255,7 @@ body {
     color: #aaa;
     cursor: pointer;
     transition: all 0.2s ease;
+    pointer-events: all; /* Icon is clickable */
 }
 
 #controlsIcon:hover {
@@ -203,6 +277,7 @@ body {
     font-size: 11px;
     color: #aaa;
     z-index: 10;
+    pointer-events: all; /* Panel is interactive */
 }
 
 #controlsIcon:hover + #controlsPanel {

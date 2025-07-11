@@ -29,8 +29,16 @@ export function toggleGangUI() {
 export function updateUI() {
     const currentPresence = room.presence[room.clientId];
     if (!currentPresence) return;
+    const peerData = room.peers[room.clientId];
     
     // Update player info
+    if(peerData) {
+        document.getElementById('playerName').textContent = peerData.username;
+        const avatarImg = document.getElementById('playerAvatar');
+        if (avatarImg.src !== peerData.avatarUrl) {
+            avatarImg.src = peerData.avatarUrl;
+        }
+    }
     document.getElementById('playerLevel').textContent = currentPresence.level || 1;
     document.getElementById('playerGang').textContent = currentPresence.gang || 'None';
     
@@ -51,7 +59,8 @@ export function updateUI() {
     
     // Update weapon info
     document.getElementById('currentWeapon').textContent = currentPresence.weapon || 'fists';
-    const weaponData = GAME_CONFIG.WEAPONS[currentPresence.weapon] || GAME_CONFIG.WEAPONS.fists;
+    const weaponName = currentPresence.weapon || 'fists';
+    const weaponData = GAME_CONFIG.WEAPONS[weaponName] || GAME_CONFIG.WEAPONS.fists;
     document.getElementById('weaponDamage').textContent = weaponData.damage;
     document.getElementById('playerMoney').textContent = currentPresence.money || 0;
 }

@@ -18,11 +18,11 @@ export const GAME_CONFIG = {
         WEAPON_4: { key: '4', label: 'Weapon 4' }
     },
     WEAPONS: {
-        fists: { damage: 10, range: 30, speed: 2, cost: 0 },
-        knife: { damage: 25, range: 40, speed: 3, cost: 50 },
-        bat: { damage: 35, range: 50, speed: 1.5, cost: 100 },
-        pistol: { damage: 40, range: 200, speed: 2, cost: 200 },
-        rifle: { damage: 60, range: 300, speed: 1, cost: 500 }
+        fists: { damage: 10, range: 30, speed: 2, cost: 0, image: 'fist-icon.png' },
+        knife: { damage: 25, range: 40, speed: 3, cost: 50, image: 'knife-icon.png' },
+        bat: { damage: 35, range: 50, speed: 1.5, cost: 100, image: 'bat-icon.png' },
+        pistol: { damage: 40, range: 200, speed: 2, cost: 200, image: 'pistol-icon.png' },
+        rifle: { damage: 60, range: 300, speed: 1, cost: 500, image: 'rifle-icon.png' }
     },
     BUILDINGS: [
         { x: 100, y: 200, width: 200, height: 150, type: 'apartment' },
