@@ -49,9 +49,23 @@ body {
 }
 
 #playerInfo {
-    margin-bottom: 0;
     display: flex;
+    flex-direction: column;
     align-items: center;
+    gap: 5px;
+}
+
+#playerName {
+    font-weight: bold;
+    font-size: 14px;
+    text-align: center;
+    margin-bottom: 2px;
+}
+
+#avatarWrapper {
+    position: relative;
+    width: 54px; /* Avatar width + border */
+    height: 54px; /* Avatar height + border */
 }
 
 #playerAvatar {
@@ -59,12 +73,28 @@ body {
     height: 50px;
     border-radius: 50%;
     border: 2px solid #666;
-    margin-right: 10px;
+}
+
+#playerGangIcon {
+    position: absolute;
+    bottom: -5px;
+    right: -5px;
+    width: 24px;
+    height: 24px;
+    background-color: rgba(10, 10, 10, 0.7);
+    border: 1px solid #555;
+    border-radius: 50%;
+}
+
+#playerLevel {
+    font-size: 12px;
+    font-weight: bold;
+    color: #f39c12;
+    cursor: default;
 }
 
 #playerDetails {
-    font-size: 14px;
-    color: #fff;
+    display: none; /* Hide old container */
 }
 
 .stat-bar {

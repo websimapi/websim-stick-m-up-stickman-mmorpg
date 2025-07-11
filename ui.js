@@ -53,7 +53,17 @@ export function updateUI() {
         }
     }
     document.getElementById('playerLevel').textContent = currentPresence.level || 1;
-    document.getElementById('playerGang').textContent = currentPresence.gang || 'None';
+    
+    // Update gang icon
+    const gang = currentPresence.gang || 'None';
+    const gangIcon = document.getElementById('playerGangIcon');
+    let iconSrc = 'neutral-gang-icon.png';
+    if (gang && gang !== 'None') {
+        iconSrc = `${gang}-gang-icon.png`;
+    }
+    if (gangIcon.src.endsWith(iconSrc) === false) {
+        gangIcon.src = iconSrc;
+    }
     
     // Update money display in HUD
     document.getElementById('playerMoney').textContent = currentPresence.money || 0;
