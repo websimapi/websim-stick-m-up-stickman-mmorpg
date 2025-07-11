@@ -444,7 +444,6 @@
         let scene, renderer, activeCamera, camera2D, camera3D;
         let threeObjects = {}; // Maps game object IDs to THREE.Object3D
         let viewMode = '2d'; // '2d' or '3d'
-        let localPlayerObject;
 
         // Initialize Game
         async function initGame() {
@@ -489,6 +488,7 @@
             // 3D Camera (Perspective)
             camera3D = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 5000);
             camera3D.position.set(0, -600, 800);
+            camera3D.lookAt(0, 0, 0);
             
             activeCamera = camera2D;
 
@@ -635,6 +635,12 @@
             viewMode = viewMode === '2d' ? '3d' : '2d';
             activeCamera = viewMode === '2d' ? camera2D : camera3D;
             resizeCanvas();
+            
+            // Update player model visibility based on new view
+            const localPlayerId = room ? room.clientId : null;
+            if (localPlayerId && threeObjects[localPlayerId]) {
+                updatePlayerModelForView(threeObjects[localPlayerId], viewMode);
+            }
         }
 
         async function initMultiplayer() {
@@ -958,11 +964,12 @@
         function updateCamera() {
             // This now controls the Three.js camera position
             if (viewMode === '2d') {
-                activeCamera.position.x = player.x;
-                activeCamera.position.y = player.y;
+                // Center the camera on the player
+                activeCamera.position.set(player.x, player.y, 500);
             } else { // 3D view
                 const target = new THREE.Vector3(player.x, player.y, 50);
-                activeCamera.position.lerp(new THREE.Vector3(player.x, player.y - 400, 600), 0.05);
+                const idealPosition = new THREE.Vector3(player.x, player.y - 400, 600);
+                activeCamera.position.lerp(idealPosition, 0.05);
                 activeCamera.lookAt(target);
             }
 
@@ -1048,9 +1055,16 @@
         function syncThreeObjects() {
             const allGameObjects = {
                 ...gameState.players,
-                ...gameState.bullets,
-                ...gameState.worldItems
+                ...gameState.bullets
             };
+            
+            // Add world items that are not null
+            Object.entries(gameState.worldItems || {}).forEach(([id, item]) => {
+                if (item) {
+                    allGameObjects[id] = item;
+                }
+            });
+            
             const activeIds = Object.keys(allGameObjects);
 
             // Create/Update objects
@@ -1095,18 +1109,32 @@
         }
         
         function createThreeObject(id, data, type) {
-            let obj;
+            let obj, geometry, material;
             switch(type) {
                 case 'player':
                 case room.clientId: // Player object can be just the clientId
-                    const playerGeometry = new THREE.CylinderGeometry(10, 10, 20, 16);
-                    const playerMaterial = new THREE.MeshStandardMaterial({ color: getGangColor(data.gang) });
-                    obj = new THREE.Mesh(playerGeometry, playerMaterial);
+                    obj = new THREE.Group(); // Use a group to hold different models
+                    
+                    // 2D Model (black circle)
+                    geometry = new THREE.CircleGeometry(12, 32);
+                    material = new THREE.MeshBasicMaterial({ color: 0x000000 });
+                    const model2D = new THREE.Mesh(geometry, material);
+                    model2D.name = "model2D";
+                    obj.add(model2D);
+                    
+                    // 3D Model (cylinder)
+                    geometry = new THREE.CylinderGeometry(10, 10, 20, 16);
+                    material = new THREE.MeshStandardMaterial({ color: getGangColor(data.gang) });
+                    const model3D = new THREE.Mesh(geometry, material);
+                    model3D.name = "model3D";
+                    model3D.rotation.x = Math.PI / 2; // Orient correctly since cylinder is Y-up by default
+                    obj.add(model3D);
+                    
                     obj.castShadow = true;
-
+                    
                     // Line of sight cone
-                    const coneGeom = new THREE.ConeGeometry(60, 120, 16, 1, true, -Math.PI/4, Math.PI/2);
-                    const coneMat = new THREE.MeshBasicMaterial({ 
+                    const coneGeom = new THREE.ConeGeometry(80, 100, 16, 1, true, -Math.PI / 4, Math.PI / 2);
+                    const coneMat = new THREE.MeshBasicMaterial({
                         color: 0x3498db, 
                         transparent: true, 
                         opacity: 0.3,
@@ -1114,9 +1142,12 @@
                     });
                     const cone = new THREE.Mesh(coneGeom, coneMat);
                     cone.position.z = 10;
-                    cone.rotation.x = Math.PI / 2;
+                    cone.rotation.x = -Math.PI / 2;
+                    cone.rotation.y = Math.PI;
                     obj.add(cone);
                     obj.userData.sightCone = cone;
+                    
+                    updatePlayerModelForView(obj, viewMode);
                     
                     break;
                 case 'bullet':
@@ -1126,15 +1157,22 @@
                     break;
                 case 'weapon':
                 case 'money':
-                     const itemGeometry = new THREE.BoxGeometry(15, 15, 15);
-                     const itemMaterial = new THREE.MeshStandardMaterial({ 
+                     geometry = new THREE.BoxGeometry(15, 15, 15);
+                     material = new THREE.MeshStandardMaterial({ 
                          color: type === 'weapon' ? 0xe74c3c : 0xf1c40f 
                      });
-                     obj = new THREE.Mesh(itemGeometry, itemMaterial);
+                     obj = new THREE.Mesh(geometry, material);
                      break;
             }
             if (obj) obj.name = id;
             return obj;
+        }
+
+        function updatePlayerModelForView(playerObject, currentView) {
+            const model2D = playerObject.getObjectByName("model2D");
+            const model3D = playerObject.getObjectByName("model3D");
+            model2D.visible = (currentView === '2d');
+            model3D.visible = (currentView === '3d');
         }
 
         function updateThreeObject(obj, data, type) {
@@ -1147,10 +1185,11 @@
             switch(type) {
                 case 'player':
                 case room.clientId:
-                    obj.position.set(data.x, data.y, 10); // z=10 so it's on top of ground
-                    obj.rotation.z = data.angle - Math.PI / 2; // Align with player angle
+                    obj.position.set(data.x, data.y, viewMode === '2d' ? 0.1 : 10); // z-pos based on view
+                    obj.rotation.z = data.angle; // Align group with player angle
+                    
                     // Update color based on gang
-                    obj.material.color.set(getGangColor(data.gang));
+                    obj.getObjectByName("model3D").material.color.set(getGangColor(data.gang));
                     
                     // Update outline for other players (can be done with EffectComposer or another mesh)
                     // For now, let's keep it simple
