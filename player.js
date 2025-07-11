@@ -3,6 +3,7 @@ import { GAME_CONFIG } from './config.js';
 import { addChatMessage, toggleGangUI, toggleMinimap } from './ui.js';
 import { raycaster, groundPlane, threeCamera } from './render.js';
 import * as THREE from 'three';
+import { findPath } from './pathfinding.js';
 
 export let keyMappings = { ...GAME_CONFIG.KEY_MAPPINGS };
 
@@ -105,9 +106,9 @@ export function updatePlayer(deltaTime) {
     if (keys[keyMappings.MOVE_RIGHT.key]) { moveX = 1; usingWASD = true; }
 
     if (usingWASD) {
-        // Clear click-to-move destination if WASD is used
-        if (player.destination) {
-            player.destination = null;
+        // Clear path if WASD is used
+        if (player.path) {
+            player.path = null;
         }
 
         // Normalize diagonal movement
@@ -118,10 +119,11 @@ export function updatePlayer(deltaTime) {
         
         player.vx = moveX * GAME_CONFIG.PLAYER_SPEED;
         player.vy = moveY * GAME_CONFIG.PLAYER_SPEED;
-    } else if (player.destination) {
-        // Handle click-to-move
-        const dx = player.destination.x - player.x;
-        const dy = player.destination.y - player.y;
+    } else if (player.path && player.path.length > 0) {
+        // Handle pathfinding movement
+        const targetNode = player.path[0];
+        const dx = targetNode.x - player.x;
+        const dy = targetNode.y - player.y;
         const distance = Math.sqrt(dx * dx + dy * dy);
         
         const moveThreshold = 5; // Stop when close to the destination
@@ -130,10 +132,13 @@ export function updatePlayer(deltaTime) {
             player.vx = Math.cos(angle) * GAME_CONFIG.PLAYER_SPEED;
             player.vy = Math.sin(angle) * GAME_CONFIG.PLAYER_SPEED;
         } else {
-            // Reached destination
-            player.vx = 0;
-            player.vy = 0;
-            player.destination = null;
+            // Reached node, move to next one
+            player.path.shift();
+            if (player.path.length === 0) {
+                player.path = null;
+                player.vx = 0;
+                player.vy = 0;
+            }
         }
     } else {
         // No movement input
@@ -151,9 +156,16 @@ export function updatePlayer(deltaTime) {
     const intersectionResult = raycaster.ray.intersectPlane(groundPlane, intersectionPoint);
 
     if (intersectionResult) {
-        const dx = intersectionPoint.x - player.x;
-        const dz = intersectionPoint.z - player.y; // Using .z for depth in 3D space
-        player.angle = Math.atan2(dx, dz);
+        player.destination = { x: intersectionPoint.x, y: intersectionPoint.z }; // Use z for y-coord on ground plane
+        
+        // Calculate path
+        const startPos = { x: player.x, y: player.y };
+        const endPos = { x: intersectionPoint.x, y: intersectionPoint.z };
+        const path = findPath(startPos, endPos);
+
+        if (path) {
+            player.path = path;
+        }
     }
     
     // Update position
