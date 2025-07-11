@@ -34,9 +34,20 @@ body {
     z-index: 1000;
 }
 
+#topLeftHud {
+    position: absolute;
+    top: 6px; /* Moved up by 4px from 10px */
+    left: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: all;
+    z-index: 1002;
+}
+
 #hud {
     position: absolute;
-    top: 10px;
+    top: 64px; /* Positioned below the new topLeftHud */
     left: 10px;
     background: rgba(0, 0, 0, 0.8);
     border: 2px solid #444;
@@ -57,9 +68,9 @@ body {
 
 #playerName {
     font-weight: bold;
-    font-size: 14px;
-    text-align: center;
-    margin-bottom: 2px;
+    font-size: 18px; /* Increased for better visibility */
+    color: #fff;
+    text-shadow: 1px 1px 2px black;
 }
 
 #avatarWrapper {
