@@ -131,19 +131,28 @@ export function updatePlayer(deltaTime) {
         const dy = targetNode.y - player.y;
         const distance = Math.sqrt(dx * dx + dy * dy);
 
-        const moveThreshold = 5; // How close we need to be to a node
-        if (distance > moveThreshold) {
-            const angle = Math.atan2(dy, dx);
-            player.vx = Math.cos(angle) * GAME_CONFIG.PLAYER_SPEED;
-            player.vy = Math.sin(angle) * GAME_CONFIG.PLAYER_SPEED;
-        } else {
-            // Reached node, move to the next one
+        // When close to the next node, remove it and aim for the one after.
+        // This makes movement continuous and removes stuttering at waypoints.
+        const moveThreshold = 20; 
+        if (distance < moveThreshold) {
             player.path.shift();
+            // If there's no next node, stop.
             if (player.path.length === 0) {
                 player.vx = 0;
                 player.vy = 0;
+                return; // Exit early to prevent trying to access path[0] of an empty array
             }
         }
+        
+        // Always aim for the current first node in the path.
+        const currentTarget = player.path[0];
+        const targetDx = currentTarget.x - player.x;
+        const targetDy = currentTarget.y - player.y;
+        
+        const angle = Math.atan2(targetDy, targetDx);
+        player.vx = Math.cos(angle) * GAME_CONFIG.PLAYER_SPEED;
+        player.vy = Math.sin(angle) * GAME_CONFIG.PLAYER_SPEED;
+
     } else {
         // No movement input
         player.vx = 0;

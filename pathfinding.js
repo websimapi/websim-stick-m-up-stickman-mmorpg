@@ -1,7 +1,7 @@
 import * as PF from 'pathfinding';
 import { GAME_CONFIG } from './config.js';
 
-const GRID_SCALE = 25; // Each grid cell is 25x25 world units
+const GRID_SCALE = 20; // Each grid cell is 20x20 world units. Reduced for more precision.
 let grid;
 let finder;
 
@@ -36,7 +36,9 @@ export function initPathfinding() {
 
     finder = new PF.AStarFinder({
         allowDiagonal: true,
-        dontCrossCorners: true
+        dontCrossCorners: true,
+        // Heuristic can be adjusted for performance vs accuracy. Manhattan is faster.
+        heuristic: PF.Heuristic.manhattan
     });
 }
 
@@ -82,15 +84,77 @@ export function findPath(startPos, endPos) {
         return [];
     }
 
-    const path = finder.findPath(nearestStart.x, nearestStart.y, nearestEnd.x, nearestEnd.y, gridClone);
+    const rawPath = finder.findPath(nearestStart.x, nearestStart.y, nearestEnd.x, nearestEnd.y, gridClone);
 
-    if (path.length === 0) {
+    if (rawPath.length === 0) {
         return [];
     }
 
     // Convert path back to world coordinates, centering in the grid cells.
-    return path.map(node => ({
+    const worldPath = rawPath.map(node => ({
         x: (node[0] + 0.5) * GRID_SCALE,
         y: (node[1] + 0.5) * GRID_SCALE
     }));
+
+    return smoothPath(worldPath, gridClone);
+}
+
+function hasLineOfSight(p1, p2, grid) {
+    let x0 = Math.floor(p1.x / GRID_SCALE);
+    let y0 = Math.floor(p1.y / GRID_SCALE);
+    const x1 = Math.floor(p2.x / GRID_SCALE);
+    const y1 = Math.floor(p2.y / GRID_SCALE);
+
+    const dx = Math.abs(x1 - x0);
+    const dy = -Math.abs(y1 - y0);
+    const sx = x0 < x1 ? 1 : -1;
+    const sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+
+    while (true) {
+        if (!grid.isWalkableAt(x0, y0)) {
+            return false;
+        }
+        if (x0 === x1 && y0 === y1) {
+            break;
+        }
+        const e2 = 2 * err;
+        if (e2 >= dy) {
+            err += dy;
+            x0 += sx;
+        }
+        if (e2 <= dx) {
+            err += dx;
+            y0 += sy;
+        }
+    }
+    return true;
+}
+
+function smoothPath(path, grid) {
+    if (path.length < 3) {
+        return path;
+    }
+
+    const newPath = [path[0]];
+    let i = 0;
+
+    while (i < path.length - 1) {
+        let j = i + 2;
+        let lastVisibleNodeIndex = i + 1;
+
+        while (j < path.length) {
+            if (hasLineOfSight(path[i], path[j], grid)) {
+                lastVisibleNodeIndex = j;
+                j++;
+            } else {
+                break;
+            }
+        }
+        
+        newPath.push(path[lastVisibleNodeIndex]);
+        i = lastVisibleNodeIndex;
+    }
+
+    return newPath;
 }
