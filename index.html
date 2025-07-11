@@ -803,12 +803,13 @@
             
             // Calculate player angle based on mouse position
             raycaster.setFromCamera(mouseNDC, threeCamera);
-            const intersection = new THREE.Vector3();
-            raycaster.ray.intersectPlane(groundPlane, intersection);
+            const intersectionPoint = new THREE.Vector3();
+            // intersectPlane returns null if no intersection, or the point of intersection.
+            const intersectionResult = raycaster.ray.intersectPlane(groundPlane, intersectionPoint);
 
-            if (intersection && intersection.x !== 0 && intersection.z !== 0) { // Check for valid intersection
-                const dx = intersection.x - player.x;
-                const dz = intersection.z - player.y; // y in 2D is z in 3D
+            if (intersectionResult) {
+                const dx = intersectionPoint.x - player.x;
+                const dz = intersectionPoint.z - player.y; // y in 2D is z in 3D
                 player.angle = Math.atan2(dx, dz);
             }
             
