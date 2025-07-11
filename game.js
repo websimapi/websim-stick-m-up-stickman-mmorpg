@@ -21,6 +21,7 @@ export let player = {
     y: 400,
     vx: 0,
     vy: 0,
+    destination: null, // For click-to-move
     health: 100,
     maxHealth: 100,
     mana: 50,

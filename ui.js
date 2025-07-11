@@ -5,7 +5,6 @@ import { GAME_CONFIG } from './config.js';
 export function initUI() {
     setupControlsUI();
     document.getElementById('minimapToggle').addEventListener('click', toggleMinimap);
-    document.getElementById('chatToggle').addEventListener('click', toggleChat);
     updateControlsDisplay();
 }
 
@@ -28,22 +27,6 @@ export function toggleMinimap() {
         toggleButton.textContent = '+';
     } else {
         toggleButton.textContent = '-';
-    }
-}
-
-export function toggleChat() {
-    const chatContainer = document.getElementById('chatContainer');
-    const toggleButton = document.getElementById('chatToggle');
-    const toggleIcon = toggleButton.querySelector('img');
-
-    chatContainer.classList.toggle('minimized');
-
-    if (chatContainer.classList.contains('minimized')) {
-        toggleIcon.src = 'chat-bubble-icon.png';
-        toggleIcon.alt = 'O';
-    } else {
-        toggleIcon.src = 'close-icon.png';
-        toggleIcon.alt = 'X';
     }
 }
 

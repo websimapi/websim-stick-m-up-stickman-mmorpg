@@ -1,6 +1,6 @@
 import { player, gameState, room, keys, mouse, canvas } from './game.js';
 import { GAME_CONFIG } from './config.js';
-import { addChatMessage, toggleGangUI, toggleMinimap, toggleChat } from './ui.js';
+import { addChatMessage, toggleGangUI, toggleMinimap } from './ui.js';
 import { raycaster, groundPlane, threeCamera } from './render.js';
 import * as THREE from 'three';
 
@@ -42,12 +42,6 @@ function setupControls() {
         if (e.key.toLowerCase() === keyMappings.TOGGLE_MINIMAP.key) {
             toggleMinimap();
         }
-
-        if (e.key.toLowerCase() === keyMappings.CHAT.key) {
-            // This key is now used to toggle chat visibility
-            e.preventDefault();
-            toggleChat();
-        }
         
         if (e.key === keyMappings.WEAPON_1.key) switchWeapon(0);
         if (e.key === keyMappings.WEAPON_2.key) switchWeapon(1);
@@ -65,12 +59,17 @@ function setupControls() {
         const rect = canvas.getBoundingClientRect();
         mouse.x = e.clientX - rect.left;
         mouse.y = e.clientY - rect.top;
+
+        if (mouse.down) {
+            handleAttack(); // Allow attacking while holding and dragging
+        }
     });
     
     canvas.addEventListener('mousedown', (e) => {
         if (e.button === 0) {
             mouse.down = true;
-            handleAttack();
+            setMoveDestination(); // Set destination on click
+            handleAttack(); // Attack on initial click
         }
     });
     
@@ -95,23 +94,52 @@ export function updatePlayer(deltaTime) {
     const currentPresence = room.presence[room.clientId];
     if (!currentPresence || currentPresence.health <= 0) return;
     
-    // Top-down movement
     let moveX = 0;
     let moveY = 0;
+    let usingWASD = false;
     
-    if (keys[keyMappings.MOVE_FORWARD.key]) moveY = -1;
-    if (keys[keyMappings.MOVE_BACKWARD.key]) moveY = 1;
-    if (keys[keyMappings.MOVE_LEFT.key]) moveX = -1;
-    if (keys[keyMappings.MOVE_RIGHT.key]) moveX = 1;
-    
-    // Normalize diagonal movement
-    if (moveX !== 0 && moveY !== 0) {
-        moveX *= 0.707;
-        moveY *= 0.707;
+    // Check for WASD input first
+    if (keys[keyMappings.MOVE_FORWARD.key]) { moveY = -1; usingWASD = true; }
+    if (keys[keyMappings.MOVE_BACKWARD.key]) { moveY = 1; usingWASD = true; }
+    if (keys[keyMappings.MOVE_LEFT.key]) { moveX = -1; usingWASD = true; }
+    if (keys[keyMappings.MOVE_RIGHT.key]) { moveX = 1; usingWASD = true; }
+
+    if (usingWASD) {
+        // Clear click-to-move destination if WASD is used
+        if (player.destination) {
+            player.destination = null;
+        }
+
+        // Normalize diagonal movement
+        if (moveX !== 0 && moveY !== 0) {
+            moveX *= 0.707;
+            moveY *= 0.707;
+        }
+        
+        player.vx = moveX * GAME_CONFIG.PLAYER_SPEED;
+        player.vy = moveY * GAME_CONFIG.PLAYER_SPEED;
+    } else if (player.destination) {
+        // Handle click-to-move
+        const dx = player.destination.x - player.x;
+        const dy = player.destination.y - player.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        
+        const moveThreshold = 5; // Stop when close to the destination
+        if (distance > moveThreshold) {
+            const angle = Math.atan2(dy, dx);
+            player.vx = Math.cos(angle) * GAME_CONFIG.PLAYER_SPEED;
+            player.vy = Math.sin(angle) * GAME_CONFIG.PLAYER_SPEED;
+        } else {
+            // Reached destination
+            player.vx = 0;
+            player.vy = 0;
+            player.destination = null;
+        }
+    } else {
+        // No movement input
+        player.vx = 0;
+        player.vy = 0;
     }
-    
-    player.vx = moveX * GAME_CONFIG.PLAYER_SPEED;
-    player.vy = moveY * GAME_CONFIG.PLAYER_SPEED;
     
     // Calculate player angle based on mouse position
     const mouseNDC = new THREE.Vector2();
@@ -124,7 +152,7 @@ export function updatePlayer(deltaTime) {
 
     if (intersectionResult) {
         const dx = intersectionPoint.x - player.x;
-        const dz = intersectionPoint.z - player.y;
+        const dz = intersectionPoint.z - player.y; // Using .z for depth in 3D space
         player.angle = Math.atan2(dx, dz);
     }
     
@@ -148,6 +176,20 @@ export function updatePlayer(deltaTime) {
         username: currentPresence.username,
         avatarUrl: currentPresence.avatarUrl
     });
+}
+
+function setMoveDestination() {
+    const mouseNDC = new THREE.Vector2();
+    mouseNDC.x = (mouse.x / window.innerWidth) * 2 - 1;
+    mouseNDC.y = -(mouse.y / window.innerHeight) * 2 + 1;
+
+    raycaster.setFromCamera(mouseNDC, threeCamera);
+    const intersectionPoint = new THREE.Vector3();
+    const intersectionResult = raycaster.ray.intersectPlane(groundPlane, intersectionPoint);
+
+    if (intersectionResult) {
+        player.destination = { x: intersectionPoint.x, y: intersectionPoint.z }; // Use z for y-coord on ground plane
+    }
 }
 
 function checkBuildingCollisions() {
