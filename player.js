@@ -1,6 +1,6 @@
 import { player, gameState, room, keys, mouse, canvas } from './game.js';
 import { GAME_CONFIG } from './config.js';
-import { addChatMessage, toggleGangUI, toggleMinimap, showContextMenu } from './ui.js';
+import { addChatMessage, toggleGangUI, toggleMinimap, showContextMenu, hideContextMenu } from './ui.js';
 import { raycaster, groundPlane, threeCamera, threePlayers } from './render.js';
 import * as THREE from 'three';
 import { findPath } from './pathfinding.js';
@@ -74,6 +74,9 @@ function setupControls() {
             if (handlePlayerClick(e)) {
                 return; // Stop further processing if a player was clicked
             }
+
+            // If we didn't click a player, hide the context menu
+            hideContextMenu();
 
             // Clear WASD input to prioritize click
             keys[keyMappings.MOVE_FORWARD.key] = false;

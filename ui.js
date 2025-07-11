@@ -25,7 +25,7 @@ function setupContextMenu() {
     const contextMenu = document.getElementById('playerContextMenu');
 
     document.addEventListener('click', (e) => {
-        if (!contextMenu.contains(e.target)) {
+        if (!contextMenu.contains(e.target) && e.target.id !== 'gameCanvas') {
             hideContextMenu();
         }
     });
