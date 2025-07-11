@@ -1201,15 +1201,20 @@
                 if (playerData.angle !== undefined) {
                     minimapCtx.save();
                     minimapCtx.translate(x, y);
-                    minimapCtx.rotate(playerData.angle - Math.PI/2); // Adjust for new angle calculation
+                    // The player's angle is calculated with atan2(dx, dz) where +z is "down" on the screen.
+                    // The canvas rotation 0 is to the right.
+                    // The adjustment aligns the 3D world angle with the 2D canvas angle.
+                    minimapCtx.rotate(playerData.angle);
                     
                     const coneAngle = Math.PI / 2; // 90 degrees
                     const coneRadius = 8;
                     
                     minimapCtx.fillStyle = playerId === room.clientId ? 'rgba(255, 255, 255, 0.5)' : getGangColor(playerData.gang) + '80';
                     minimapCtx.beginPath();
+                    // We draw the arc pointing "down" in canvas coordinates (along +Y axis), which is PI/2.
+                    // The rotation will then orient it correctly.
                     minimapCtx.moveTo(0, 0);
-                    minimapCtx.arc(0, 0, coneRadius, -coneAngle / 2, coneAngle / 2);
+                    minimapCtx.arc(0, 0, coneRadius, -coneAngle / 2 + Math.PI / 2, coneAngle / 2 + Math.PI / 2);
                     minimapCtx.closePath();
                     minimapCtx.fill();
                     
