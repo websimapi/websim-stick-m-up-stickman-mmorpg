@@ -273,7 +273,9 @@ function drawMinimap() {
         if (playerData.angle !== undefined) {
             minimapCtx.save();
             minimapCtx.translate(x, y);
-            minimapCtx.rotate(playerData.angle);
+            // The player's angle is for a 3D world (Y-up, Z-forward).
+            // Canvas rotation is different. Add PI/2 to align.
+            minimapCtx.rotate(playerData.angle + Math.PI / 2);
             
             const coneAngle = Math.PI / 2;
             const coneRadius = 8;
