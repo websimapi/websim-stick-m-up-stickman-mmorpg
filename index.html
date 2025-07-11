@@ -21,21 +21,21 @@
         <div id="ui">
             <div id="hud">
                 <img id="playerGangIcon" src="neutral-gang-icon.png" alt="Gang Icon">
-                <div id="playerNameContainer">
-                    <strong id="playerName">Loading...</strong>
-                </div>
-                <div id="playerInfo">
-                    <div id="avatarWrapper">
+                
+                <div id="player-info-block">
+                    <div id="pfp-and-name">
                         <img id="playerAvatar" src="" alt="PFP">
+                        <strong id="playerName">Loading...</strong>
                     </div>
-                    <span id="playerLevel" title="Level">1</span>
+                    <div id="stats-and-money">
+                        <span id="playerLevel" title="Level">1</span>
+                        <div id="moneyDisplay">
+                            <img src="money-icon.png" alt="$" id="moneyIcon" />
+                            <span id="playerMoney">0</span>
+                        </div>
+                    </div>
                 </div>
 
-                <div id="moneyDisplay">
-                    <img src="money-icon.png" alt="$" id="moneyIcon" />
-                    <span id="playerMoney">0</span>
-                </div>
-                
                 <div id="weaponSlots">
                     <div class="weapon-slot" id="weaponSlot1">
                         <span class="weapon-name">Fists</span>
@@ -46,7 +46,9 @@
                         <img src="" alt="" class="weapon-image" style="display: none;">
                     </div>
                 </div>
-                
+            </div>
+            
+            <div id="hud-stats-bars">
                 <div class="stat-bar">
                     <span class="stat-label">HP:</span>
                     <div class="bar">
@@ -70,12 +72,11 @@
                     </div>
                     <span id="expText">0/100</span>
                 </div>
-                
-                <div id="weaponInfo">
-                    <div>Weapon: <span id="currentWeapon">Fists</span></div>
-                    <div>Damage: <span id="weaponDamage">10</span></div>
-                    <div>Money: $<span id="playerMoney">0</span></div>
-                </div>
+            </div>
+            
+            <div id="weaponInfo">
+                <div>Weapon: <span id="currentWeapon">Fists</span></div>
+                <div>Damage: <span id="weaponDamage">10</span></div>
             </div>
             
             <div id="minimapContainer">

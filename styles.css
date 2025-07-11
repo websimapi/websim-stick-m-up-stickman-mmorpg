@@ -44,33 +44,23 @@ body {
     padding: 10px;
     pointer-events: all;
     display: flex;
-    align-items: center;
+    align-items: flex-start; /* Align to top */
     gap: 15px;
 }
 
 #playerInfo {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 5px;
+    display: none;
 }
 
 #playerName {
     font-weight: bold;
-    font-size: 20px;
+    font-size: 14px;
     text-align: left;
     white-space: nowrap;
 }
 
-#playerNameContainer {
-    display: flex;
-    align-items: center;
-}
-
 #avatarWrapper {
-    position: relative;
-    width: 54px; /* Avatar width + border */
-    height: 54px; /* Avatar height + border */
+    display: none;
 }
 
 #playerAvatar {
@@ -81,20 +71,39 @@ body {
 }
 
 #playerGangIcon {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    width: 48px;
-    height: 48px;
+    width: 54px; /* Match height of PFP + border */
+    height: 54px;
     pointer-events: all;
-    z-index: 1001; /* Ensure it's above the HUD */
+}
+
+#player-info-block {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+#pfp-and-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#stats-and-money {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+    padding-left: 54px; /* Align with PFP */
 }
 
 #playerLevel {
-    font-size: 12px;
+    font-size: 14px;
     font-weight: bold;
     color: #f39c12;
     cursor: default;
+    background: rgba(0,0,0,0.5);
+    padding: 2px 6px;
+    border-radius: 4px;
 }
 
 #playerDetails {
@@ -112,7 +121,7 @@ body {
 
 .bar {
     flex: 1;
-    height: 15px;
+    height: 10px;
     background: #333;
     border: 1px solid #555;
     border-radius: 3px;
@@ -129,7 +138,7 @@ body {
 .mana-bar { background: #3498db; }
 .exp-bar { background: #f39c12; }
 
-#weaponInfo {
+#weaponInfo, #hud-stats-bars {
     display: none;
 }
 
@@ -266,19 +275,16 @@ body {
 #moneyDisplay {
     display: flex;
     align-items: center;
-    background: rgba(0, 0, 0, 0.8);
-    border: 2px solid #444;
-    border-radius: 8px;
-    padding: 5px 10px;
+    padding: 0;
     color: #f1c40f;
-    font-size: 18px;
+    font-size: 14px;
     font-weight: bold;
 }
 
 #moneyIcon {
-    width: 20px;
-    height: 20px;
-    margin-right: 8px;
+    width: 16px;
+    height: 16px;
+    margin-right: 5px;
 }
 
 #weaponSlots {
