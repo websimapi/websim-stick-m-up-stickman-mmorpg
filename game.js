@@ -4,7 +4,6 @@ import { initUI, updateUI } from './ui.js';
 import { initPlayer, updatePlayer } from './player.js';
 import { initRenderer, render, updateCamera } from './render.js';
 import { GAME_CONFIG } from './config.js';
-import { initPathfinding } from './pathfinding.js';
 
 // Game State
 export let gameState = {
@@ -23,7 +22,6 @@ export let player = {
     vx: 0,
     vy: 0,
     destination: null, // For click-to-move
-    path: null, // For pathfinding
     health: 100,
     maxHealth: 100,
     mana: 50,
@@ -64,7 +62,6 @@ async function initGame() {
     initRenderer(canvas);
     initUI();
     initPlayer();
-    initPathfinding();
     
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
