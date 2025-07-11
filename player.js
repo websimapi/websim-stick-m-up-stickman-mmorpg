@@ -315,9 +315,19 @@ function checkPlayerCollisions() {
             const overlap = minDistance - distance;
             const angle = Math.atan2(dy, dx);
             
-            // Push the local player away
-            player.x += Math.cos(angle) * overlap;
-            player.y += Math.sin(angle) * overlap;
+            // Simple momentum-based push. Moving player pushes more.
+            const mySpeed = Math.sqrt(player.vx * player.vx + player.vy * player.vy);
+            const basePushFactor = 0.5; // Default is to split the push
+            const movementPushFactor = Math.min(0.4, mySpeed / (GAME_CONFIG.PLAYER_SPEED * 2)); // Add up to 0.4 extra push if moving fast
+            
+            // The local player is pushed by a factor based on their movement.
+            // If standing still, push is split 50/50. If moving, you push them more.
+            // The other client will calculate its own push, resulting in a net effect.
+            // We only apply force to our own player.
+            const finalPushFactor = basePushFactor + (mySpeed > 0 ? movementPushFactor : -movementPushFactor);
+
+            player.x += Math.cos(angle) * overlap * finalPushFactor;
+            player.y += Math.sin(angle) * overlap * finalPushFactor;
         }
     });
 }
