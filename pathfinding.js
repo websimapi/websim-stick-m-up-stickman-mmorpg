@@ -11,7 +11,7 @@ export function initPathfinding() {
     grid = new PF.Grid(gridWidth, gridHeight);
 
     // Mark buildings as obstacles, adding a buffer so paths aren't too close to walls.
-    const playerRadiusInGrid = Math.ceil(12 / GRID_SCALE);
+    const playerRadiusInGrid = Math.ceil(12 / GRID_SCALE); // player radius is 12
     
     GAME_CONFIG.BUILDINGS.forEach(building => {
         const startX = Math.floor(building.x / GRID_SCALE);
@@ -19,13 +19,19 @@ export function initPathfinding() {
         const startY = Math.floor(building.y / GRID_SCALE);
         const endY = Math.ceil((building.y + building.height) / GRID_SCALE);
         
-        for (let y = startY - playerRadiusInGrid; y < endY + playerRadiusInGrid; y++) {
-            for (let x = startX - playerRadiusInGrid; x < endX + playerRadiusInGrid; x++) {
-                if (x >= 0 && x < gridWidth && y >= 0 && y < gridHeight) {
+        // Mark the building cells themselves as unwalkable.
+        for (let y = startY; y < endY; y++) {
+            for (let x = startX; x < endX; x++) {
+                if (grid.isWalkableAt(x, y)) {
                     grid.setWalkableAt(x, y, false);
                 }
             }
         }
+
+        // We can remove the explicit buffer logic. The pathfinder's inherent grid nature and the
+        // `findNearestWalkable` function will prevent paths from starting/ending inside buildings.
+        // The collision detection in player.js will handle keeping the player from actually
+        // passing through the wall. This allows pathfinding to get as close as possible.
     });
 
     finder = new PF.AStarFinder({
