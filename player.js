@@ -202,6 +202,9 @@ export function updatePlayer(deltaTime) {
         const angle = Math.atan2(targetDy, targetDx);
         player.vx = Math.cos(angle) * GAME_CONFIG.PLAYER_SPEED;
         player.vy = Math.sin(angle) * GAME_CONFIG.PLAYER_SPEED;
+        
+        // Player collisions
+        checkPlayerCollisions(deltaTime);
 
     } else {
         // No movement input
@@ -230,9 +233,6 @@ export function updatePlayer(deltaTime) {
     
     // Building collisions
     checkBuildingCollisions();
-
-    // Player collisions
-    checkPlayerCollisions();
     
     // World bounds
     player.x = Math.max(25, Math.min(GAME_CONFIG.WORLD_WIDTH - 25, player.x));
@@ -286,38 +286,69 @@ function checkBuildingCollisions() {
         if (distanceSquared < (playerRadius * playerRadius)) {
             const overlap = playerRadius - Math.sqrt(distanceSquared);
             const angle = Math.atan2(distanceZ, distanceX);
-            player.x += Math.cos(angle) * overlap;
-            player.y += Math.sin(angle) * overlap;
+            const moveX = Math.cos(angle) * overlap;
+            const moveY = Math.sin(angle) * overlap;
+            
+            player.x += moveX;
+            player.y += moveY;
+
+            // Dampen velocity when hitting a wall to prevent "sticking"
+            const dotProduct = player.vx * moveX + player.vy * moveY;
+            if (dotProduct < 0) {
+                player.vx -= moveX / 0.016; // Approximate inverse of deltaTime
+                player.vy -= moveY / 0.016;
+            }
         }
     });
 }
 
-function checkPlayerCollisions() {
-    const playerRadius = 12; // Same as building collision for consistency
+function checkPlayerCollisions(deltaTime) {
+    const playerRadius = 12;
     const minDistance = playerRadius * 2;
-
+    
+    // First, apply impulses from other moving players
     Object.entries(gameState.players).forEach(([otherId, otherPlayer]) => {
-        if (otherId === room.clientId || !otherPlayer || otherPlayer.health <= 0) {
-            return; // Don't collide with self, non-existent or dead players
+        if (otherId === room.clientId || !otherPlayer || otherPlayer.health <= 0) return;
+
+        const dx = player.x - otherPlayer.x;
+        const dy = player.y - otherPlayer.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance < minDistance) {
+            const otherVelocity = new THREE.Vector2(otherPlayer.vx || 0, otherPlayer.vy || 0);
+            if (otherVelocity.length() > 0) { // Only get pushed by moving players
+                const pushForce = otherVelocity.clone().multiplyScalar(deltaTime);
+                player.x += pushForce.x;
+                player.y += pushForce.y;
+            }
         }
+    });
+    
+    // Then, resolve our own movement and push others
+    Object.entries(gameState.players).forEach(([otherId, otherPlayer]) => {
+        if (otherId === room.clientId || !otherPlayer || otherPlayer.health <= 0) return;
 
         const dx = player.x - otherPlayer.x;
         const dy = player.y - otherPlayer.y;
         let distance = Math.sqrt(dx * dx + dy * dy);
 
         if (distance < minDistance) {
-            // Handle case where players are perfectly on top of each other
-            if (distance === 0) {
-                distance = 0.1;
-                player.x += 0.1; // Nudge to avoid division by zero
-            }
-
-            const overlap = minDistance - distance;
+            const overlap = (minDistance - distance);
             const angle = Math.atan2(dy, dx);
             
-            // Push the local player away
-            player.x += Math.cos(angle) * overlap;
-            player.y += Math.sin(angle) * overlap;
+            const moveX = Math.cos(angle) * overlap;
+            const moveY = Math.sin(angle) * overlap;
+            
+            // Move ourselves out of the collision
+            player.x += moveX;
+            player.y += moveY;
+            
+            // Apply some velocity change to prevent sticking
+            const dotProduct = player.vx * moveX + player.vy * moveY;
+            if (dotProduct < 0) {
+                player.vx -= moveX / deltaTime;
+                player.vy -= moveY / deltaTime;
+            }
         }
     });
 }
