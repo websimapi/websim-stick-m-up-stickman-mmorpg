@@ -1036,16 +1036,24 @@
 
                 // Draw player as a circle
                 ctx.fillStyle = '#000'; // Black circle as requested
-                ctx.strokeStyle = isMe ? '#fff' : getGangColor(playerData.gang);
-                ctx.lineWidth = 3;
-
+                
                 ctx.beginPath();
                 ctx.arc(0, 0, 10, 0, Math.PI * 2);
                 ctx.fill();
-                ctx.stroke();
+
+                // Draw outline for other players
+                if (!isMe) {
+                    ctx.strokeStyle = getGangColor(playerData.gang);
+                    ctx.lineWidth = 3;
+                    ctx.stroke(); // This strokes the circle path
+                }
 
                 // Add a line to indicate direction
                 ctx.rotate(playerData.angle || 0);
+
+                ctx.strokeStyle = 'rgba(52, 152, 219, 0.5)'; // Light blue with 50% transparency
+                ctx.lineWidth = 3;
+                
                 ctx.beginPath();
                 ctx.moveTo(0, 0);
                 ctx.lineTo(15, 0);
