@@ -1201,7 +1201,7 @@
                 if (playerData.angle !== undefined) {
                     minimapCtx.save();
                     minimapCtx.translate(x, y);
-                    minimapCtx.rotate(playerData.angle); // Corrected rotation
+                    minimapCtx.rotate(playerData.angle - Math.PI / 2); // Corrected rotation, subtract 90 degrees
                     
                     const coneAngle = Math.PI / 2; // 90 degrees
                     const coneRadius = 8;
