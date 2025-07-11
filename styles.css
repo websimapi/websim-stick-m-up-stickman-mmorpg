@@ -166,8 +166,7 @@ body {
 #minimapToggle {
     position: absolute;
     top: -10px;
-    left: 100%;
-    transform: translateX(-14px); /* (width/2) + (desired offset from edge) = 12px + 2px = 14px */
+    right: -10px;
     width: 24px;
     height: 24px;
     background: rgba(20, 20, 20, 0.9);
@@ -180,13 +179,12 @@ body {
     border-radius: 50%;
     font-weight: bold;
     pointer-events: all;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 #minimapToggle:hover {
-    background: #e74c3c;
-    border-color: #fff;
-    transform: scale(1.1);
+    background: #555;
+    border-color: #888;
 }
 
 #minimapCanvas {
