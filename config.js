@@ -10,7 +10,7 @@ export const GAME_CONFIG = {
         MOVE_RIGHT: { key: 'd', label: 'Move Right' },
         INTERACT: { key: 'e', label: 'Interact' },
         RELOAD: { key: 'r', label: 'Reload' },
-        JOIN_GANG: { key: 'g', label: 'Join/Cycle Gang' },
+        TOGGLE_GANG_UI: { key: 'g', label: 'Toggle Gang UI' },
         CHAT: { key: 't', label: 'Open Chat' },
         WEAPON_1: { key: '1', label: 'Weapon 1' },
         WEAPON_2: { key: '2', label: 'Weapon 2' },

@@ -122,11 +122,11 @@ export function render() {
 
 function createPlayerModel(playerData) {
     const group = new THREE.Group();
-    const gangColor = new THREE.Color(getGangColor(playerData.gang));
+    const playerColor = new THREE.Color(0xbdc3c7); // Default color for all players
 
     // Body
     const bodyGeo = new THREE.CapsuleGeometry(10, playerHeight, 4, 8);
-    const bodyMat = new THREE.MeshLambertMaterial({ color: gangColor });
+    const bodyMat = new THREE.MeshLambertMaterial({ color: playerColor });
     const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
     bodyMesh.castShadow = true;
     bodyMesh.receiveShadow = true;
@@ -262,7 +262,7 @@ function drawMinimap() {
         const x = (playerData.x / GAME_CONFIG.WORLD_WIDTH) * 180;
         const y = (playerData.y / GAME_CONFIG.WORLD_HEIGHT) * 180;
         
-        minimapCtx.fillStyle = playerId === room.clientId ? '#fff' : getGangColor(playerData.gang) + '80';
+        minimapCtx.fillStyle = playerId === room.clientId ? '#fff' : '#bdc3c780'; // Default color for other players
         minimapCtx.beginPath();
         minimapCtx.arc(x, y, 3, 0, Math.PI * 2);
         minimapCtx.fill();
@@ -276,7 +276,7 @@ function drawMinimap() {
             const coneAngle = Math.PI / 2;
             const coneRadius = 8;
             
-            minimapCtx.fillStyle = playerId === room.clientId ? 'rgba(255, 255, 255, 0.5)' : getGangColor(playerData.gang) + '80';
+            minimapCtx.fillStyle = playerId === room.clientId ? 'rgba(255, 255, 255, 0.5)' : '#bdc3c780';
             minimapCtx.beginPath();
             minimapCtx.moveTo(0, 0);
             minimapCtx.arc(0, 0, coneRadius, -coneAngle / 2, coneAngle / 2);

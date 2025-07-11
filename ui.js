@@ -17,6 +17,15 @@ function setupControlsUI() {
     });
 }
 
+export function toggleGangUI() {
+    const gangInfo = document.getElementById('gangInfo');
+    if (gangInfo.style.display === 'none' || gangInfo.style.display === '') {
+        gangInfo.style.display = 'block';
+    } else {
+        gangInfo.style.display = 'none';
+    }
+}
+
 export function updateUI() {
     const currentPresence = room.presence[room.clientId];
     if (!currentPresence) return;

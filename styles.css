@@ -137,6 +137,11 @@ body {
     pointer-events: all;
 }
 
+#minimapCanvas {
+    width: 180px;
+    height: 180px;
+}
+
 #gangInfo {
     position: absolute;
     top: 230px;
@@ -148,6 +153,7 @@ body {
     padding: 10px;
     font-size: 12px;
     pointer-events: all;
+    display: none;
 }
 
 .gang-red { border-color: #e74c3c; }
@@ -352,4 +358,3 @@ body {
         height: 150px;
     }
 }
-
