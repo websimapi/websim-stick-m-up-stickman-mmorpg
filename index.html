@@ -806,7 +806,7 @@
             const intersection = new THREE.Vector3();
             raycaster.ray.intersectPlane(groundPlane, intersection);
 
-            if (intersection) {
+            if (intersection && intersection.x !== 0 && intersection.z !== 0) { // Check for valid intersection
                 const dx = intersection.x - player.x;
                 const dz = intersection.z - player.y; // y in 2D is z in 3D
                 player.angle = Math.atan2(dx, dz);
@@ -1024,7 +1024,6 @@
             // Health bar sprite
             const healthBar = createHealthBarSprite();
             healthBar.position.y = playerHeight + 15;
-            group.add(healthBar);
             group.healthBar = healthBar; // For easy access
 
             group.position.set(playerData.x, playerHeight / 2, playerData.y);
@@ -1201,7 +1200,7 @@
                 if (playerData.angle !== undefined) {
                     minimapCtx.save();
                     minimapCtx.translate(x, y);
-                    minimapCtx.rotate(playerData.angle - Math.PI / 2); // Corrected rotation, subtract 90 degrees
+                    minimapCtx.rotate(playerData.angle - Math.PI/2); // Adjust for new angle calculation
                     
                     const coneAngle = Math.PI / 2; // 90 degrees
                     const coneRadius = 8;
