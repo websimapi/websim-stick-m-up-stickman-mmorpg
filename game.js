@@ -53,6 +53,11 @@ async function initGame() {
     minimapCanvas = document.getElementById('minimapCanvas');
     minimapCtx = minimapCanvas.getContext('2d');
 
+    // Set minimap canvas resolution to match its container size
+    const minimapContainer = document.getElementById('minimap');
+    minimapCanvas.width = minimapContainer.clientWidth;
+    minimapCanvas.height = minimapContainer.clientHeight;
+
     initRenderer(canvas);
     initUI();
     initPlayer();

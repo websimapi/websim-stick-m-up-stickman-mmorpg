@@ -236,20 +236,22 @@ function syncWorldItems() {
 }
 
 function drawMinimap() {
+    const minimapWidth = minimapCtx.canvas.width;
+    const minimapHeight = minimapCtx.canvas.height;
     minimapCtx.fillStyle = '#000';
-    minimapCtx.fillRect(0, 0, 180, 180);
+    minimapCtx.fillRect(0, 0, minimapWidth, minimapHeight);
     
     // Draw world bounds
     minimapCtx.strokeStyle = '#666';
     minimapCtx.lineWidth = 1;
-    minimapCtx.strokeRect(0, 0, 180, 180);
+    minimapCtx.strokeRect(0, 0, minimapWidth, minimapHeight);
     
     // Draw buildings on minimap
     GAME_CONFIG.BUILDINGS.forEach(building => {
-        const x = (building.x / GAME_CONFIG.WORLD_WIDTH) * 180;
-        const y = (building.y / GAME_CONFIG.WORLD_HEIGHT) * 180;
-        const width = (building.width / GAME_CONFIG.WORLD_WIDTH) * 180;
-        const height = (building.height / GAME_CONFIG.WORLD_HEIGHT) * 180;
+        const x = (building.x / GAME_CONFIG.WORLD_WIDTH) * minimapWidth;
+        const y = (building.y / GAME_CONFIG.WORLD_HEIGHT) * minimapHeight;
+        const width = (building.width / GAME_CONFIG.WORLD_WIDTH) * minimapWidth;
+        const height = (building.height / GAME_CONFIG.WORLD_HEIGHT) * minimapHeight;
         
         minimapCtx.fillStyle = '#444';
         minimapCtx.fillRect(x, y, width, height);
@@ -259,8 +261,8 @@ function drawMinimap() {
     Object.entries(gameState.players).forEach(([playerId, playerData]) => {
         if (!playerData || playerData.health <= 0) return;
         
-        const x = (playerData.x / GAME_CONFIG.WORLD_WIDTH) * 180;
-        const y = (playerData.y / GAME_CONFIG.WORLD_HEIGHT) * 180;
+        const x = (playerData.x / GAME_CONFIG.WORLD_WIDTH) * minimapWidth;
+        const y = (playerData.y / GAME_CONFIG.WORLD_HEIGHT) * minimapHeight;
         
         minimapCtx.fillStyle = playerId === room.clientId ? '#fff' : '#bdc3c780'; // Default color for other players
         minimapCtx.beginPath();
@@ -271,7 +273,7 @@ function drawMinimap() {
         if (playerData.angle !== undefined) {
             minimapCtx.save();
             minimapCtx.translate(x, y);
-            minimapCtx.rotate(playerData.angle - Math.PI/2);
+            minimapCtx.rotate(playerData.angle);
             
             const coneAngle = Math.PI / 2;
             const coneRadius = 8;
