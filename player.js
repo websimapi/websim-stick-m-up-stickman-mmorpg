@@ -1,4 +1,4 @@
-import { player, gameState, room, keys, mouse, canvas, stopGame } from './game.js';
+import { player, gameState, room, keys, mouse, canvas } from './game.js';
 import { GAME_CONFIG } from './config.js';
 import { addChatMessage, toggleGangUI, toggleMinimap, showContextMenu, hideContextMenu } from './ui.js';
 import { raycaster, groundPlane, threeCamera, threePlayers } from './render.js';
@@ -6,23 +6,10 @@ import * as THREE from 'three';
 import { findPath } from './pathfinding.js';
 
 export let keyMappings = { ...GAME_CONFIG.KEY_MAPPINGS };
-let lastUserActionTime = Date.now();
-const AFK_TIMEOUT = 2 * 60 * 1000; // 2 minutes for AFK kick
 
 export function initPlayer() {
     loadKeyMappings();
     setupControls();
-    
-    // Periodically check for user inactivity to auto-kick.
-    setInterval(() => {
-        if (Date.now() - lastUserActionTime > AFK_TIMEOUT) {
-            stopGame("You have been kicked for inactivity.");
-        }
-    }, 5000); // Check every 5 seconds.
-}
-
-function updateUserActionTime() {
-    lastUserActionTime = Date.now();
 }
 
 function setupControls() {
@@ -30,7 +17,6 @@ function setupControls() {
 
     // Keyboard
     document.addEventListener('keydown', (e) => {
-        updateUserActionTime();
         const isChatting = document.activeElement === chatInput;
 
         if (e.key === 'Enter') {
@@ -65,14 +51,12 @@ function setupControls() {
     });
     
     document.addEventListener('keyup', (e) => {
-        updateUserActionTime();
         // We don't need to check for chat focus here, as releasing a key should always register.
         keys[e.key.toLowerCase()] = false;
     });
     
     // Mouse
     canvas.addEventListener('mousemove', (e) => {
-        updateUserActionTime();
         const rect = canvas.getBoundingClientRect();
         mouse.x = e.clientX - rect.left;
         mouse.y = e.clientY - rect.top;
@@ -83,7 +67,6 @@ function setupControls() {
     });
     
     canvas.addEventListener('mousedown', (e) => {
-        updateUserActionTime();
         if (e.button === 0) {
             mouse.down = true;
 
@@ -106,7 +89,6 @@ function setupControls() {
     });
     
     canvas.addEventListener('mouseup', (e) => {
-        updateUserActionTime();
         if (e.button === 0) {
             mouse.down = false;
         }

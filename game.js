@@ -51,6 +51,22 @@ let gameRunning = false;
 
 // Initialize Game
 async function initGame() {
+    // Load level data first
+    try {
+        const response = await fetch('test-level.json');
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const levelData = await response.json();
+        Object.assign(GAME_CONFIG, levelData);
+    } catch (e) {
+        console.error("Failed to load level data:", e);
+        // Display an error to the user
+        const loadingScreen = document.getElementById('loadingScreen');
+        loadingScreen.innerHTML = `<div class="loading-title">Error</div><div class="loading-subtitle">Could not load level data. Please refresh the page.</div>`;
+        return; // Stop game initialization
+    }
+
     // Setup Canvas
     canvas = document.getElementById('gameCanvas');
     minimapCanvas = document.getElementById('minimapCanvas');
@@ -82,20 +98,6 @@ async function initGame() {
     
     // Hide loading screen
     document.getElementById('loadingScreen').style.display = 'none';
-}
-
-export function stopGame(reason) {
-    if (!gameRunning) return;
-    gameRunning = false;
-    console.log(`Game stopped. Reason: ${reason}`);
-
-    // Hide game UI and show kicked screen
-    document.getElementById('gameContainer').style.display = 'none';
-    const kickedScreen = document.getElementById('kickedScreen');
-    const kickedMessage = document.getElementById('kickedMessage');
-    
-    kickedMessage.textContent = reason;
-    kickedScreen.style.display = 'flex';
 }
 
 function resizeCanvas() {

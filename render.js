@@ -57,7 +57,7 @@ export function initRenderer(canvas) {
     const spawnRegion = GAME_CONFIG.SPAWN_REGION;
     const spawnGeo = new THREE.PlaneGeometry(spawnRegion.width, spawnRegion.height);
     const spawnMat = new THREE.MeshBasicMaterial({ 
-        color: spawnRegion.color, 
+        color: parseInt(spawnRegion.color), 
         transparent: true, 
         opacity: 0.2,
         side: THREE.DoubleSide
@@ -161,8 +161,7 @@ function createPlayerModel(playerData) {
 function syncPlayers() {
     const seenPlayers = new Set();
     Object.entries(gameState.players).forEach(([clientId, playerData]) => {
-        // Hide inactive or dead players
-        if (!playerData || playerData.health <= 0 || !playerData.active) {
+        if (!playerData || playerData.health <= 0) {
             if (threePlayers[clientId]) {
                 scene.remove(threePlayers[clientId]);
                 delete threePlayers[clientId];
@@ -274,8 +273,7 @@ function drawMinimap() {
     
     // Draw players
     Object.entries(gameState.players).forEach(([playerId, playerData]) => {
-        // Only draw active, living players
-        if (!playerData || playerData.health <= 0 || !playerData.active) return;
+        if (!playerData || playerData.health <= 0) return;
         
         const x = (playerData.x / GAME_CONFIG.WORLD_WIDTH) * minimapWidth;
         const y = (playerData.y / GAME_CONFIG.WORLD_HEIGHT) * minimapHeight;

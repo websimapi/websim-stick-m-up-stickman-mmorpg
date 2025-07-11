@@ -559,28 +559,6 @@ body {
     color: #fff;
 }
 
-#kickedScreen {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(135deg, #1a1a2e, #16213e);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    color: #fff;
-    z-index: 5000;
-}
-
-#kickedMessage {
-    font-size: 24px;
-    font-weight: bold;
-    margin-bottom: 20px;
-}
-
 @media (max-width: 768px) {
     #hud {
         font-size: 12px;
