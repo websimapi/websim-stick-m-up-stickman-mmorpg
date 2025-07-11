@@ -166,13 +166,118 @@
             position: absolute;
             bottom: 10px;
             right: 10px;
+            pointer-events: all;
+        }
+
+        #controlsIcon {
+            width: 40px;
+            height: 40px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #444;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            color: #aaa;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        #controlsIcon:hover {
+            background: rgba(20, 20, 20, 0.9);
+            border-color: #666;
+            transform: rotate(45deg);
+        }
+
+        #controlsPanel {
+            display: none;
+            position: absolute;
+            bottom: 55px;
+            right: 0;
+            width: 200px;
             background: rgba(0, 0, 0, 0.8);
             border: 2px solid #444;
             border-radius: 8px;
             padding: 10px;
             font-size: 11px;
             color: #aaa;
-            pointer-events: all;
+            z-index: 10;
+        }
+
+        #controlsIcon:hover + #controlsPanel {
+            display: block;
+        }
+
+        #controlsModal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 3000;
+        }
+        
+        #controlsModalContent {
+            background: #1a1a2e;
+            border: 2px solid #444;
+            border-radius: 8px;
+            padding: 20px;
+            width: 90%;
+            max-width: 400px;
+            color: #fff;
+        }
+
+        .controls-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #444;
+            padding-bottom: 10px;
+        }
+
+        #closeControlsModal {
+            font-size: 24px;
+            cursor: pointer;
+            color: #aaa;
+            background: none;
+            border: none;
+        }
+        #closeControlsModal:hover {
+            color: #fff;
+        }
+
+        .control-mapping-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #2c3e50;
+        }
+
+        .control-action {
+            font-size: 14px;
+        }
+
+        .control-key {
+            background: #333;
+            border: 1px solid #555;
+            padding: 5px 10px;
+            border-radius: 4px;
+            min-width: 80px;
+            text-align: center;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .control-key:hover, .control-key.editing {
+            background: #e74c3c;
+            color: #fff;
         }
 
         #loadingScreen {
@@ -329,15 +434,13 @@
             </div>
             
             <div id="controls">
-                <div><strong>Controls:</strong></div>
-                <div>WASD - Move</div>
-                <div>Mouse - Aim & Attack</div>
-                <div>Space - Jump</div>
-                <div>E - Interact</div>
-                <div>R - Reload</div>
-                <div>1-4 - Switch Weapons</div>
-                <div>G - Join Gang</div>
-                <div>T - Chat</div>
+                <div id="controlsIcon" title="Click to edit controls">&#9881;</div>
+                <div id="controlsPanel">
+                    <div><strong>Controls:</strong></div>
+                    <div id="controlsList">
+                        <!-- Controls will be populated by JS -->
+                    </div>
+                </div>
             </div>
         </div>
         
@@ -346,6 +449,19 @@
             <div class="loading-subtitle">Connecting to the streets...</div>
             <div class="loading-bar">
                 <div class="loading-fill" id="loadingFill"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Controls Modal -->
+    <div id="controlsModal">
+        <div id="controlsModalContent">
+            <div class="controls-header">
+                <h2>Edit Controls</h2>
+                <button id="closeControlsModal">&times;</button>
+            </div>
+            <div id="keybindsContainer">
+                <!-- Keybinds will be populated by JS -->
             </div>
         </div>
     </div>
@@ -360,6 +476,20 @@
             PLAYER_SPEED: 200,
             // Remove jump and gravity for top-down
             GANGS: ['red', 'blue', 'green', 'yellow'],
+            KEY_MAPPINGS: {
+                MOVE_FORWARD: { key: 'w', label: 'Move Forward' },
+                MOVE_BACKWARD: { key: 's', label: 'Move Backward' },
+                MOVE_LEFT: { key: 'a', label: 'Move Left' },
+                MOVE_RIGHT: { key: 'd', label: 'Move Right' },
+                INTERACT: { key: 'e', label: 'Interact' },
+                RELOAD: { key: 'r', label: 'Reload' },
+                JOIN_GANG: { key: 'g', label: 'Join/Cycle Gang' },
+                CHAT: { key: 't', label: 'Open Chat' },
+                WEAPON_1: { key: '1', label: 'Weapon 1' },
+                WEAPON_2: { key: '2', label: 'Weapon 2' },
+                WEAPON_3: { key: '3', label: 'Weapon 3' },
+                WEAPON_4: { key: '4', label: 'Weapon 4' }
+            },
             WEAPONS: {
                 fists: { damage: 10, range: 30, speed: 2, cost: 0 },
                 knife: { damage: 25, range: 40, speed: 3, cost: 50 },
@@ -417,6 +547,7 @@
         let camera = { x: 0, y: 0 }; // 2D camera remains for logic
         let lastTime = 0;
         let gameRunning = false;
+        let keyMappings = { ...GAME_CONFIG.KEY_MAPPINGS };
 
         // Three.js Variables
         let scene, threeCamera, renderer, raycaster, groundPlane;
@@ -434,6 +565,7 @@
             minimapCanvas = document.getElementById('minimapCanvas');
             minimapCtx = minimapCanvas.getContext('2d');
 
+            loadKeyMappings();
             initThreeJS();
             
             resizeCanvas();
@@ -538,13 +670,14 @@
                     }
                 }
                 
-                if (e.key === 'g' || e.key === 'G') {
+                if (e.key.toLowerCase() === keyMappings.JOIN_GANG.key) {
                     cycleGang();
                 }
                 
-                if (e.key >= '1' && e.key <= '4') {
-                    switchWeapon(parseInt(e.key) - 1);
-                }
+                if (e.key === keyMappings.WEAPON_1.key) switchWeapon(0);
+                if (e.key === keyMappings.WEAPON_2.key) switchWeapon(1);
+                if (e.key === keyMappings.WEAPON_3.key) switchWeapon(2);
+                if (e.key === keyMappings.WEAPON_4.key) switchWeapon(3);
             });
             
             document.addEventListener('keyup', (e) => {
@@ -576,6 +709,15 @@
             
             // Prevent right-click menu
             canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+            // Controls UI event listeners
+            document.getElementById('controlsIcon').addEventListener('click', openControlsModal);
+            document.getElementById('closeControlsModal').addEventListener('click', closeControlsModal);
+            document.getElementById('controlsModal').addEventListener('click', (e) => {
+                if (e.target.id === 'controlsModal') {
+                    closeControlsModal();
+                }
+            });
         }
 
         async function initMultiplayer() {
@@ -772,6 +914,7 @@
             updateCamera();
             updateBullets(deltaTime);
             updateUI();
+            updateControlsDisplay();
 
             // Sync game state with 3D scene
             syncPlayers();
@@ -787,10 +930,10 @@
             let moveX = 0;
             let moveY = 0;
             
-            if (keys['w']) moveY = -1;
-            if (keys['s']) moveY = 1;
-            if (keys['a']) moveX = -1;
-            if (keys['d']) moveX = 1;
+            if (keys[keyMappings.MOVE_FORWARD.key]) moveY = -1;
+            if (keys[keyMappings.MOVE_BACKWARD.key]) moveY = 1;
+            if (keys[keyMappings.MOVE_LEFT.key]) moveX = -1;
+            if (keys[keyMappings.MOVE_RIGHT.key]) moveX = 1;
             
             // Normalize diagonal movement
             if (moveX !== 0 && moveY !== 0) {
@@ -1201,20 +1344,15 @@
                 if (playerData.angle !== undefined) {
                     minimapCtx.save();
                     minimapCtx.translate(x, y);
-                    // The player's angle is calculated with atan2(dx, dz) where +z is "down" on the screen.
-                    // The canvas rotation 0 is to the right.
-                    // The adjustment aligns the 3D world angle with the 2D canvas angle.
-                    minimapCtx.rotate(playerData.angle);
+                    minimapCtx.rotate(playerData.angle - Math.PI/2); // Adjust for new angle calculation
                     
                     const coneAngle = Math.PI / 2; // 90 degrees
                     const coneRadius = 8;
                     
                     minimapCtx.fillStyle = playerId === room.clientId ? 'rgba(255, 255, 255, 0.5)' : getGangColor(playerData.gang) + '80';
                     minimapCtx.beginPath();
-                    // We draw the arc pointing "down" in canvas coordinates (along +Y axis), which is PI/2.
-                    // The rotation will then orient it correctly.
                     minimapCtx.moveTo(0, 0);
-                    minimapCtx.arc(0, 0, coneRadius, -coneAngle / 2 + Math.PI / 2, coneAngle / 2 + Math.PI / 2);
+                    minimapCtx.arc(0, 0, coneRadius, -coneAngle / 2, coneAngle / 2);
                     minimapCtx.closePath();
                     minimapCtx.fill();
                     
@@ -1361,6 +1499,127 @@
                    rect1.x + rect1.width > rect2.x &&
                    rect1.y < rect2.y + rect2.height &&
                    rect1.y + rect1.height > rect2.y;
+        }
+
+        // --- Controls UI Functions ---
+
+        function updateControlsDisplay() {
+            const controlsList = document.getElementById('controlsList');
+            controlsList.innerHTML = '';
+            const staticControls = [
+                { label: 'Aim & Attack', key: 'Mouse' },
+                ...Object.values(keyMappings).map(m => ({ label: m.label, key: m.key.toUpperCase() }))
+            ];
+            
+            staticControls.forEach(control => {
+                const div = document.createElement('div');
+                div.textContent = `${control.key} - ${control.label}`;
+                controlsList.appendChild(div);
+            });
+        }
+
+        function openControlsModal() {
+            populateKeybindsModal();
+            document.getElementById('controlsModal').style.display = 'flex';
+        }
+
+        function closeControlsModal() {
+            document.getElementById('controlsModal').style.display = 'none';
+        }
+
+        function populateKeybindsModal() {
+            const container = document.getElementById('keybindsContainer');
+            container.innerHTML = '';
+
+            Object.entries(keyMappings).forEach(([action, mapping]) => {
+                const row = document.createElement('div');
+                row.className = 'control-mapping-row';
+
+                const actionLabel = document.createElement('span');
+                actionLabel.className = 'control-action';
+                actionLabel.textContent = mapping.label;
+
+                const keyButton = document.createElement('button');
+                keyButton.className = 'control-key';
+                keyButton.textContent = mapping.key.toUpperCase();
+                keyButton.dataset.action = action;
+
+                keyButton.addEventListener('click', () => startKeyRebind(keyButton));
+
+                row.appendChild(actionLabel);
+                row.appendChild(keyButton);
+                container.appendChild(row);
+            });
+        }
+
+        function startKeyRebind(button) {
+            // Prevent multiple rebinds at once
+            document.querySelectorAll('.control-key.editing').forEach(el => {
+                el.classList.remove('editing');
+                el.textContent = keyMappings[el.dataset.action].key.toUpperCase();
+            });
+
+            button.classList.add('editing');
+            button.textContent = 'Press a key...';
+
+            const handleKeyDown = (event) => {
+                event.preventDefault();
+                const newKey = event.key.toLowerCase();
+                const action = button.dataset.action;
+
+                // Check for duplicates
+                for (const act in keyMappings) {
+                    if (keyMappings[act].key === newKey) {
+                        alert(`Key "${newKey.toUpperCase()}" is already bound to "${keyMappings[act].label}".`);
+                        button.classList.remove('editing');
+                        button.textContent = keyMappings[action].key.toUpperCase();
+                        document.removeEventListener('keydown', handleKeyDown, true);
+                        return;
+                    }
+                }
+                
+                keyMappings[action].key = newKey;
+                button.classList.remove('editing');
+                button.textContent = newKey.toUpperCase();
+                
+                saveKeyMappings();
+                updateControlsDisplay();
+
+                document.removeEventListener('keydown', handleKeyDown, true);
+            };
+
+            // Use capture phase to prevent game actions from firing
+            document.addEventListener('keydown', handleKeyDown, { capture: true, once: true });
+        }
+
+        function saveKeyMappings() {
+            try {
+                const mappingsToSave = {};
+                for (const action in keyMappings) {
+                    mappingsToSave[action] = keyMappings[action].key;
+                }
+                localStorage.setItem('stickMUpKeyMappings', JSON.stringify(mappingsToSave));
+            } catch (e) {
+                console.error("Could not save key mappings to localStorage.", e);
+            }
+        }
+
+        function loadKeyMappings() {
+            try {
+                const savedMappings = localStorage.getItem('stickMUpKeyMappings');
+                if (savedMappings) {
+                    const parsed = JSON.parse(savedMappings);
+                    for (const action in parsed) {
+                        if (keyMappings[action]) {
+                            keyMappings[action].key = parsed[action];
+                        }
+                    }
+                }
+            } catch (e) {
+                console.error("Could not load key mappings from localStorage.", e);
+                // Reset to default if there's an error
+                keyMappings = { ...GAME_CONFIG.KEY_MAPPINGS };
+            }
         }
 
         // Start the game
