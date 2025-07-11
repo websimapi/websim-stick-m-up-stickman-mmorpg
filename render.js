@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { gameState, player, camera, minimapCtx } from './game.js';
+import { gameState, player, camera, minimapCtx, room } from './game.js';
 import { GAME_CONFIG } from './config.js';
 import { getGangColor } from './ui.js';
 
