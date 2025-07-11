@@ -139,47 +139,9 @@ function createPlayerModel(playerData) {
     faceMesh.position.set(0, 10, 10.1);
     group.add(faceMesh);
 
-    // Health bar sprite
-    const healthBar = createHealthBarSprite();
-    healthBar.position.y = playerHeight + 15;
-    group.add(healthBar);
-    group.healthBar = healthBar;
-
     group.position.set(playerData.x, playerHeight / 2, playerData.y);
     scene.add(group);
     return group;
-}
-
-function createHealthBarSprite() {
-    const canvas = document.createElement('canvas');
-    canvas.width = 128;
-    canvas.height = 16;
-    const context = canvas.getContext('2d');
-
-    const texture = new THREE.CanvasTexture(canvas);
-    const material = new THREE.SpriteMaterial({ map: texture, transparent: true });
-    const sprite = new THREE.Sprite(material);
-    sprite.scale.set(50, 6, 1);
-    sprite.canvas = canvas;
-    sprite.context = context;
-    return sprite;
-}
-
-function updateHealthBar(sprite, health, maxHealth) {
-    const { context, canvas } = sprite;
-    const healthPercent = health / maxHealth;
-    
-    context.clearRect(0, 0, canvas.width, canvas.height);
-
-    // Background
-    context.fillStyle = '#333';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-
-    // Fill
-    context.fillStyle = healthPercent > 0.5 ? '#2ecc71' : healthPercent > 0.25 ? '#f39c12' : '#e74c3c';
-    context.fillRect(0, 0, canvas.width * healthPercent, canvas.height);
-
-    sprite.material.map.needsUpdate = true;
 }
 
 function syncPlayers() {
@@ -201,9 +163,6 @@ function syncPlayers() {
         const model = threePlayers[clientId];
         model.position.set(playerData.x, playerHeight / 2, playerData.y);
         model.rotation.y = playerData.angle;
-
-        // Update health bar
-        updateHealthBar(model.healthBar, playerData.health, playerData.maxHealth);
     });
 
     // Remove players that have disconnected
