@@ -147,16 +147,14 @@ body {
     border-radius: 8px;
     pointer-events: none; /* Changed to none to let events pass through to button */
     overflow: visible; /* Allow toggle button to be positioned outside */
-    transition: width 0.3s ease, height 0.3s ease, padding 0.3s ease, border-width 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+    transform-origin: top right;
 }
 
 #minimap.minimized {
-    width: 0;
-    height: 0;
-    padding: 0;
-    border-width: 0;
-    background-color: transparent;
-    border-color: transparent;
+    transform: scale(0);
+    opacity: 0;
+    pointer-events: none;
 }
 
 #minimap.minimized #minimapCanvas {
@@ -179,12 +177,13 @@ body {
     border-radius: 50%;
     font-weight: bold;
     pointer-events: all;
-    transition: background-color 0.2s ease, border-color 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
 
 #minimapToggle:hover {
     background: #555;
     border-color: #888;
+    transform: scale(1.1);
 }
 
 #minimapCanvas {
