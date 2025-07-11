@@ -228,12 +228,15 @@ export function updatePlayer(deltaTime) {
     player.x += player.vx * deltaTime;
     player.y += player.vy * deltaTime;
     
+    // Building collisions
+    checkBuildingCollisions();
+
+    // Player collisions
+    checkPlayerCollisions();
+    
     // World bounds
     player.x = Math.max(25, Math.min(GAME_CONFIG.WORLD_WIDTH - 25, player.x));
     player.y = Math.max(25, Math.min(GAME_CONFIG.WORLD_HEIGHT - 25, player.y));
-    
-    // Building collisions
-    checkBuildingCollisions();
     
     // Check item pickups
     checkItemPickups();
@@ -283,6 +286,36 @@ function checkBuildingCollisions() {
         if (distanceSquared < (playerRadius * playerRadius)) {
             const overlap = playerRadius - Math.sqrt(distanceSquared);
             const angle = Math.atan2(distanceZ, distanceX);
+            player.x += Math.cos(angle) * overlap;
+            player.y += Math.sin(angle) * overlap;
+        }
+    });
+}
+
+function checkPlayerCollisions() {
+    const playerRadius = 12; // Same as building collision for consistency
+    const minDistance = playerRadius * 2;
+
+    Object.entries(gameState.players).forEach(([otherId, otherPlayer]) => {
+        if (otherId === room.clientId || !otherPlayer || otherPlayer.health <= 0) {
+            return; // Don't collide with self, non-existent or dead players
+        }
+
+        const dx = player.x - otherPlayer.x;
+        const dy = player.y - otherPlayer.y;
+        let distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance < minDistance) {
+            // Handle case where players are perfectly on top of each other
+            if (distance === 0) {
+                distance = 0.1;
+                player.x += 0.1; // Nudge to avoid division by zero
+            }
+
+            const overlap = minDistance - distance;
+            const angle = Math.atan2(dy, dx);
+            
+            // Push the local player away
             player.x += Math.cos(angle) * overlap;
             player.y += Math.sin(angle) * overlap;
         }
