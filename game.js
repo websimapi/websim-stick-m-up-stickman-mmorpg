@@ -84,6 +84,20 @@ async function initGame() {
     document.getElementById('loadingScreen').style.display = 'none';
 }
 
+export function stopGame(reason) {
+    if (!gameRunning) return;
+    gameRunning = false;
+    console.log(`Game stopped. Reason: ${reason}`);
+
+    // Hide game UI and show kicked screen
+    document.getElementById('gameContainer').style.display = 'none';
+    const kickedScreen = document.getElementById('kickedScreen');
+    const kickedMessage = document.getElementById('kickedMessage');
+    
+    kickedMessage.textContent = reason;
+    kickedScreen.style.display = 'flex';
+}
+
 function resizeCanvas() {
     const width = window.innerWidth;
     const height = window.innerHeight;

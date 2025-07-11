@@ -161,7 +161,8 @@ function createPlayerModel(playerData) {
 function syncPlayers() {
     const seenPlayers = new Set();
     Object.entries(gameState.players).forEach(([clientId, playerData]) => {
-        if (!playerData || playerData.health <= 0) {
+        // Hide inactive or dead players
+        if (!playerData || playerData.health <= 0 || !playerData.active) {
             if (threePlayers[clientId]) {
                 scene.remove(threePlayers[clientId]);
                 delete threePlayers[clientId];
@@ -273,7 +274,8 @@ function drawMinimap() {
     
     // Draw players
     Object.entries(gameState.players).forEach(([playerId, playerData]) => {
-        if (!playerData || playerData.health <= 0) return;
+        // Only draw active, living players
+        if (!playerData || playerData.health <= 0 || !playerData.active) return;
         
         const x = (playerData.x / GAME_CONFIG.WORLD_WIDTH) * minimapWidth;
         const y = (playerData.y / GAME_CONFIG.WORLD_HEIGHT) * minimapHeight;

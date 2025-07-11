@@ -2,6 +2,9 @@ import { gameState, player, room } from './game.js';
 import { addChatMessage } from './ui.js';
 import { GAME_CONFIG } from './config.js';
 
+const HEARTBEAT_INTERVAL = 30 * 1000; // 30 seconds
+const INACTIVITY_TIMEOUT = 2 * 60 * 1000; // 2 minutes
+
 function getSpawnPoint() {
     const { x, y, width, height } = GAME_CONFIG.SPAWN_REGION;
     const playerRadius = 30; // Min distance between spawning players
@@ -72,6 +75,43 @@ export async function initMultiplayer() {
         handleGameEvent(event.data);
     };
     
+    // Start sending heartbeats periodically.
+    setInterval(() => {
+        const currentPresence = room.presence[room.clientId];
+        // Only send a heartbeat if we have a presence.
+        if (currentPresence) {
+            room.updatePresence({
+                lastHeartbeat: Date.now()
+            });
+        }
+    }, HEARTBEAT_INTERVAL);
+
+    // Start checking for inactive players based on heartbeats.
+    setInterval(() => {
+        const now = Date.now();
+        Object.entries(gameState.players).forEach(([clientId, playerData]) => {
+            // Ignore self and players who haven't sent a heartbeat yet.
+            if (clientId === room.clientId || !playerData.lastHeartbeat) {
+                return;
+            }
+
+            if (now - playerData.lastHeartbeat > INACTIVITY_TIMEOUT) {
+                // Player is inactive, mark them as such locally.
+                // The rendering logic will handle hiding them.
+                if (playerData.active) {
+                    console.log(`Player ${playerData.username || '...'} is inactive. Hiding.`);
+                    playerData.active = false;
+                }
+            } else {
+                // Player is active or has returned.
+                if (!playerData.active) {
+                    console.log(`Player ${playerData.username || '...'} is active again. Showing.`);
+                    playerData.active = true;
+                }
+            }
+        });
+    }, 10000); // Check every 10 seconds.
+    
     // Before initializing presence, find a spawn point
     const spawnPoint = getSpawnPoint();
     player.x = spawnPoint.x;
@@ -81,7 +121,9 @@ export async function initMultiplayer() {
     room.updatePresence({
         ...player,
         username: playerData.username,
-        avatarUrl: playerData.avatarUrl
+        avatarUrl: playerData.avatarUrl,
+        lastHeartbeat: Date.now(),
+        active: true
     });
     
     // Initialize room state if needed
