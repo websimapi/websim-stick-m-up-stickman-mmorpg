@@ -147,6 +147,38 @@ body {
     border-radius: 8px;
     pointer-events: all;
     overflow: hidden; /* Prevent canvas from overflowing rounded corners */
+    transition: width 0.3s ease, height 0.3s ease;
+}
+
+#minimap.minimized {
+    width: 30px;
+    height: 30px;
+}
+
+#minimap.minimized #minimapCanvas {
+    display: none;
+}
+
+#minimapToggle {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 20px;
+    height: 20px;
+    background: rgba(255, 255, 255, 0.2);
+    border: none;
+    color: white;
+    font-size: 18px;
+    line-height: 18px;
+    text-align: center;
+    cursor: pointer;
+    border-radius: 4px;
+    font-weight: bold;
+    pointer-events: all;
+}
+
+#minimapToggle:hover {
+    background: rgba(255, 255, 255, 0.4);
 }
 
 #minimapCanvas {

@@ -4,6 +4,7 @@ import { GAME_CONFIG } from './config.js';
 
 export function initUI() {
     setupControlsUI();
+    document.getElementById('minimapToggle').addEventListener('click', toggleMinimap);
     updateControlsDisplay();
 }
 
@@ -15,6 +16,18 @@ function setupControlsUI() {
             closeControlsModal();
         }
     });
+}
+
+export function toggleMinimap() {
+    const minimap = document.getElementById('minimap');
+    const toggleButton = document.getElementById('minimapToggle');
+    minimap.classList.toggle('minimized');
+
+    if (minimap.classList.contains('minimized')) {
+        toggleButton.textContent = '+';
+    } else {
+        toggleButton.textContent = '-';
+    }
 }
 
 export function toggleGangUI() {

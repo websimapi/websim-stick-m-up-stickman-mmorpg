@@ -2,8 +2,6 @@ export const GAME_CONFIG = {
     WORLD_WIDTH: 2000,
     WORLD_HEIGHT: 1200,
     PLAYER_SPEED: 200,
-    IDLE_TIMEOUT: 30000, // 30 seconds
-    KICK_TIMEOUT: 120000, // 120 seconds (2 minutes)
     GANGS: ['red', 'blue', 'green', 'yellow'],
     KEY_MAPPINGS: {
         MOVE_FORWARD: { key: 'w', label: 'Move Forward' },
@@ -13,6 +11,7 @@ export const GAME_CONFIG = {
         INTERACT: { key: 'e', label: 'Interact' },
         RELOAD: { key: 'r', label: 'Reload' },
         TOGGLE_GANG_UI: { key: 'g', label: 'Toggle Gang UI' },
+        TOGGLE_MINIMAP: { key: 'm', label: 'Toggle Minimap' },
         CHAT: { key: 't', label: 'Open Chat' },
         WEAPON_1: { key: '1', label: 'Weapon 1' },
         WEAPON_2: { key: '2', label: 'Weapon 2' },
