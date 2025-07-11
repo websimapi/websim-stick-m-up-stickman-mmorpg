@@ -44,10 +44,10 @@ body {
     padding: 10px;
     pointer-events: all;
     display: flex;
-    flex-direction: row; /* Changed back to row */
-    align-items: flex-start;
-    gap: 10px; /* Gap between icon and info block */
-    flex-wrap: wrap; /* Allow wrapping for weapon slots */
+    flex-direction: row; /* Main axis is row */
+    align-items: flex-start; /* Align items to the top */
+    gap: 10px;
+    flex-wrap: wrap;
 }
 
 #playerInfo {
@@ -66,10 +66,11 @@ body {
 }
 
 #playerAvatar {
-    width: 25px;
-    height: 25px;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
     border: 1px solid #666;
+    display: block; /* Removes bottom space under image */
 }
 
 #playerGangIcon {
@@ -79,50 +80,54 @@ body {
     align-self: flex-start; /* Align to the top of the flex container */
 }
 
-#player-info-block {
+/* Old structure cleanup */
+#player-info-block,
+#pfp-column,
+#name-column,
+#pfp-level-block,
+#name-money-block,
+#playerDetails {
+    display: none;
+}
+
+/* New structure styles */
+#player-info-container {
     display: flex;
-    flex-direction: row; /* PFP and Name columns are in a row */
+    flex-direction: column;
     gap: 5px;
-    align-items: flex-start;
 }
 
-#pfp-level-block, #name-money-block {
-    display: none; /* Hide old wrappers */
+#pfp-and-name {
+    display: flex;
+    align-items: center; /* Vertically align PFP and name */
+    gap: 8px;
 }
 
-#pfp-column, #name-column {
+#pfp-wrapper {
+    position: relative;
+    width: 48px;  /* Match avatar size */
+    height: 48px; /* Match avatar size */
+}
+
+#name-and-money {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
 }
 
-#name-column {
-    padding-top: 0; /* Remove padding */
-    align-items: flex-start;
-}
-
-#pfp-and-name {
-    display: none; /* Replaced by new structure */
-}
-
-#stats-and-money {
-    display: none; /* Replaced by new structure */
-}
-
 #playerLevel {
-    font-size: 14px;
+    position: absolute;
+    bottom: -2px;
+    right: -4px;
+    font-size: 12px;
     font-weight: bold;
     color: #f39c12;
     cursor: default;
-    background: rgba(0,0,0,0.5);
-    padding: 2px 6px;
+    background: rgba(0,0,0,0.7);
+    padding: 2px 5px;
     border-radius: 4px;
-    align-self: center; /* Center level under the PFP */
-}
-
-#playerDetails {
-    display: none; /* Hide old container */
+    border: 1px solid #444;
 }
 
 .stat-bar {
