@@ -26,6 +26,22 @@
                         <div>Level: <span id="playerLevel">1</span> | Gang: <span id="playerGang">None</span></div>
                     </div>
                 </div>
+
+                <div id="moneyDisplay">
+                    <img src="money-icon.png" alt="$" id="moneyIcon" />
+                    <span id="playerMoney">0</span>
+                </div>
+                
+                <div id="weaponSlots">
+                    <div class="weapon-slot" id="weaponSlot1">
+                        <span class="weapon-name">Fists</span>
+                        <img src="" alt="" class="weapon-image">
+                    </div>
+                    <div class="weapon-slot" id="weaponSlot2">
+                        <span class="weapon-name">Empty</span>
+                        <img src="" alt="" class="weapon-image" style="display: none;">
+                    </div>
+                </div>
                 
                 <div class="stat-bar">
                     <span class="stat-label">HP:</span>
@@ -82,20 +98,7 @@
             </div>
             
             <div id="bottomRightUI">
-                <div id="moneyDisplay">
-                    <img src="money-icon.png" alt="$" id="moneyIcon" />
-                    <span id="playerMoney">0</span>
-                </div>
-                <div id="weaponSlots">
-                    <div class="weapon-slot" id="weaponSlot1">
-                        <span class="weapon-name">Fists</span>
-                        <img src="" alt="" class="weapon-image">
-                    </div>
-                    <div class="weapon-slot" id="weaponSlot2">
-                        <span class="weapon-name">Empty</span>
-                        <img src="" alt="" class="weapon-image" style="display: none;">
-                    </div>
-                </div>
+                <!-- This container is now empty, content moved to #hud -->
             </div>
             
             <div id="controls">

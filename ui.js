@@ -42,6 +42,10 @@ export function updateUI() {
     document.getElementById('playerLevel').textContent = currentPresence.level || 1;
     document.getElementById('playerGang').textContent = currentPresence.gang || 'None';
     
+    // Update money display in HUD
+    document.getElementById('playerMoney').textContent = currentPresence.money || 0;
+
+    // These elements are no longer visible, but we'll keep the logic in case they are re-introduced
     // Update health bar
     const healthPercent = (currentPresence.health / currentPresence.maxHealth) * 100;
     document.getElementById('healthBar').style.width = healthPercent + '%';
@@ -62,7 +66,6 @@ export function updateUI() {
     const weaponName = currentPresence.weapon || 'fists';
     const weaponData = GAME_CONFIG.WEAPONS[weaponName] || GAME_CONFIG.WEAPONS.fists;
     document.getElementById('weaponDamage').textContent = weaponData.damage;
-    document.getElementById('playerMoney').textContent = currentPresence.money || 0;
 }
 
 export function updateControlsDisplay() {

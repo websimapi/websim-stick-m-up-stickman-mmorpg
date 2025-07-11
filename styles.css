@@ -45,6 +45,7 @@ body {
     pointer-events: all;
     display: flex;
     align-items: center;
+    gap: 15px;
 }
 
 #playerInfo {
@@ -67,9 +68,7 @@ body {
 }
 
 .stat-bar {
-    display: flex;
-    align-items: center;
-    margin: 5px 0;
+    display: none;
 }
 
 .stat-label {
@@ -97,9 +96,7 @@ body {
 .exp-bar { background: #f39c12; }
 
 #weaponInfo {
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px solid #555;
+    display: none;
 }
 
 #chatContainer {
@@ -183,8 +180,8 @@ body {
     display: flex;
     align-items: flex-end;
     gap: 10px;
-    pointer-events: all;
-    z-index: 1001; /* Above controls icon hover panel */
+    pointer-events: none;
+    z-index: 1001;
 }
 
 #moneyDisplay {
