@@ -61,7 +61,8 @@ export function updateUI() {
     if (gang && gang !== 'None') {
         iconSrc = `${gang}-gang-icon.png`;
     }
-    if (gangIcon.src.endsWith(iconSrc) === false) {
+    // Check full src path to avoid unnecessary reloads
+    if (!gangIcon.src.endsWith(iconSrc)) {
         gangIcon.src = iconSrc;
     }
     

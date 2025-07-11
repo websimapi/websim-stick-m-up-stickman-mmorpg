@@ -77,13 +77,12 @@ body {
 
 #playerGangIcon {
     position: absolute;
-    bottom: -5px;
-    right: -5px;
-    width: 24px;
-    height: 24px;
-    background-color: rgba(10, 10, 10, 0.7);
-    border: 1px solid #555;
-    border-radius: 50%;
+    top: 10px;
+    left: 10px;
+    width: 48px;
+    height: 48px;
+    pointer-events: all;
+    z-index: 1001; /* Ensure it's above the HUD */
 }
 
 #playerLevel {
