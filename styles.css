@@ -44,8 +44,9 @@ body {
     padding: 10px;
     pointer-events: all;
     display: flex;
-    align-items: flex-start; /* Align to top */
-    gap: 15px;
+    flex-direction: column; /* Changed to column */
+    align-items: flex-start;
+    gap: 10px; /* Reduced gap for vertical stacking */
 }
 
 #playerInfo {
@@ -78,22 +79,31 @@ body {
 
 #player-info-block {
     display: flex;
+    flex-direction: row; /* Main info block is a row */
+    gap: 10px;
+    align-items: flex-start;
+}
+
+#pfp-level-block {
+    display: flex;
     flex-direction: column;
-    gap: 5px;
+    align-items: center;
+    gap: 4px;
+}
+
+#name-money-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 4px; /* Align name with top of pfp */
 }
 
 #pfp-and-name {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+    display: none; /* Replaced by new structure */
 }
 
 #stats-and-money {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 15px;
-    padding-left: 54px; /* Align with PFP */
+    display: none; /* Replaced by new structure */
 }
 
 #playerLevel {
