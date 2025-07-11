@@ -1,6 +1,6 @@
 import { player, gameState, room, keys, mouse, canvas } from './game.js';
 import { GAME_CONFIG } from './config.js';
-import { addChatMessage, toggleGangUI, toggleMinimap } from './ui.js';
+import { addChatMessage, toggleGangUI, toggleMinimap, toggleChat } from './ui.js';
 import { raycaster, groundPlane, threeCamera } from './render.js';
 import * as THREE from 'three';
 
@@ -41,6 +41,12 @@ function setupControls() {
 
         if (e.key.toLowerCase() === keyMappings.TOGGLE_MINIMAP.key) {
             toggleMinimap();
+        }
+
+        if (e.key.toLowerCase() === keyMappings.CHAT.key) {
+            // This key is now used to toggle chat visibility
+            e.preventDefault();
+            toggleChat();
         }
         
         if (e.key === keyMappings.WEAPON_1.key) switchWeapon(0);
