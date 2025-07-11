@@ -255,6 +255,13 @@
             }
         }
     </style>
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+      }
+    }
+    </script>
 </head>
 <body>
     <div id="gameContainer">
@@ -343,13 +350,6 @@
         </div>
     </div>
 
-    <script type="importmap">
-    {
-        "imports": {
-            "three": "https://unpkg.com/three@0.159.0/build/three.module.js"
-        }
-    }
-    </script>
     <script type="module">
         import * as THREE from 'three';
 
@@ -410,14 +410,22 @@
         };
 
         // Game Variables
-        let canvas, minimapCanvas, minimapCtx;
-        let renderer, scene, camera, lights; // 3D variables
-        let playerMeshes = {}, bulletMeshes = {}, worldItemMeshes = {}; // 3D object maps
+        let canvas, ctx, minimapCanvas, minimapCtx;
         let room;
         let keys = {};
         let mouse = { x: 0, y: 0, down: false };
+        let camera = { x: 0, y: 0 }; // 2D camera remains for logic
         let lastTime = 0;
         let gameRunning = false;
+
+        // Three.js Variables
+        let scene, threeCamera, renderer, raycaster, groundPlane;
+        const mouseNDC = new THREE.Vector2();
+        const threePlayers = {};
+        const threeBullets = {};
+        const threeWorldItems = {};
+        const threeBuildings = {};
+        const playerHeight = 25;
 
         // Initialize Game
         async function initGame() {
@@ -425,10 +433,10 @@
             canvas = document.getElementById('gameCanvas');
             minimapCanvas = document.getElementById('minimapCanvas');
             minimapCtx = minimapCanvas.getContext('2d');
+
+            initThreeJS();
             
-            // Setup 3D Scene
-            initThree();
-            
+            resizeCanvas();
             window.addEventListener('resize', resizeCanvas);
             
             // Setup Controls
@@ -445,76 +453,74 @@
             document.getElementById('loadingScreen').style.display = 'none';
         }
 
-        function initThree() {
-            // Renderer
-            renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
-            renderer.setClearColor(0x2a2a2a);
-            renderer.setSize(window.innerWidth, window.innerHeight);
-
-            // Scene
+        function initThreeJS() {
             scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x2a2a2a);
 
-            // Camera (Orthographic for top-down 2.5D view)
-            const aspect = window.innerWidth / window.innerHeight;
-            const frustumSize = 1000;
-            camera = new THREE.OrthographicCamera(
-                frustumSize * aspect / -2, frustumSize * aspect / 2,
-                frustumSize / 2, frustumSize / -2,
-                1, 2000
-            );
-            camera.position.set(0, 800, 0); // Positioned high up
-            camera.lookAt(0, 0, 0);
-            scene.add(camera);
+            threeCamera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 5000);
+            threeCamera.position.set(0, 400, 200); // Initial camera position
+            
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
             // Lights
             const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
             scene.add(ambientLight);
 
             const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-            directionalLight.position.set(-100, 200, 100);
+            directionalLight.position.set(100, 300, 200);
             directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            directionalLight.shadow.camera.left = -1000;
+            directionalLight.shadow.camera.right = 1000;
+            directionalLight.shadow.camera.top = 1000;
+            directionalLight.shadow.camera.bottom = -1000;
             scene.add(directionalLight);
-            
-            // Ground
-            const groundMaterial = new THREE.MeshLambertMaterial({ color: 0x3a3a3a });
-            const groundGeometry = new THREE.PlaneGeometry(GAME_CONFIG.WORLD_WIDTH, GAME_CONFIG.WORLD_HEIGHT);
-            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
-            ground.rotation.x = -Math.PI / 2; // Rotate to be flat
-            ground.receiveShadow = true;
-            scene.add(ground);
 
-            // Grid
-            const gridHelper = new THREE.GridHelper(GAME_CONFIG.WORLD_WIDTH, GAME_CONFIG.WORLD_WIDTH / 20, '#2a2a2a', '#4a4a4a');
-            gridHelper.position.y = 0.1; // Slightly above ground to prevent z-fighting
-            scene.add(gridHelper);
-            
+            // Ground
+            groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+            const groundGeo = new THREE.PlaneGeometry(GAME_CONFIG.WORLD_WIDTH, GAME_CONFIG.WORLD_HEIGHT);
+            const groundMat = new THREE.MeshLambertMaterial({ color: 0x3a3a3a });
+            const groundMesh = new THREE.Mesh(groundGeo, groundMat);
+            groundMesh.rotation.x = -Math.PI / 2;
+            groundMesh.position.set(GAME_CONFIG.WORLD_WIDTH / 2, -1, GAME_CONFIG.WORLD_HEIGHT / 2);
+            groundMesh.receiveShadow = true;
+            scene.add(groundMesh);
+
+            const grid = new THREE.GridHelper(Math.max(GAME_CONFIG.WORLD_WIDTH, GAME_CONFIG.WORLD_HEIGHT), 100);
+            grid.position.set(GAME_CONFIG.WORLD_WIDTH / 2, 0, GAME_CONFIG.WORLD_HEIGHT / 2);
+            scene.add(grid);
+
             // Buildings
-            GAME_CONFIG.BUILDINGS.forEach(building => {
-                const buildingHeight = 100 + Math.random() * 150;
-                const geometry = new THREE.BoxGeometry(building.width, buildingHeight, building.height);
-                const material = new THREE.MeshLambertMaterial({ color: 0x34495e });
-                const mesh = new THREE.Mesh(geometry, material);
-                mesh.position.set(
-                    building.x - GAME_CONFIG.WORLD_WIDTH / 2 + building.width / 2,
-                    buildingHeight / 2,
-                    building.y - GAME_CONFIG.WORLD_HEIGHT / 2 + building.height / 2
-                );
-                mesh.castShadow = true;
-                mesh.receiveShadow = true;
-                scene.add(mesh);
+            const buildingMat = new THREE.MeshLambertMaterial({ color: 0x34495e });
+            GAME_CONFIG.BUILDINGS.forEach((building, i) => {
+                const buildingHeight = Math.random() * 100 + 50;
+                const buildingGeo = new THREE.BoxGeometry(building.width, buildingHeight, building.height);
+                const buildingMesh = new THREE.Mesh(buildingGeo, buildingMat);
+                buildingMesh.castShadow = true;
+                buildingMesh.receiveShadow = true;
+                // Y in 2D is Z in 3D
+                buildingMesh.position.set(building.x + building.width/2, buildingHeight/2, building.y + building.height/2);
+                scene.add(buildingMesh);
+                threeBuildings[`building_${i}`] = buildingMesh;
             });
+
+            raycaster = new THREE.Raycaster();
         }
 
         function resizeCanvas() {
-            renderer.setSize(window.innerWidth, window.innerHeight);
+            const width = window.innerWidth;
+            const height = window.innerHeight;
 
-            const aspect = window.innerWidth / window.innerHeight;
-            const frustumSize = 1000;
-            camera.left = frustumSize * aspect / -2;
-            camera.right = frustumSize * aspect / 2;
-            camera.top = frustumSize / 2;
-            camera.bottom = frustumSize / -2;
-            camera.updateProjectionMatrix();
+            if (renderer) {
+                renderer.setSize(width, height);
+            }
+            if (threeCamera) {
+                threeCamera.aspect = width / height;
+                threeCamera.updateProjectionMatrix();
+            }
         }
 
         function setupControls() {
@@ -550,6 +556,9 @@
                 const rect = canvas.getBoundingClientRect();
                 mouse.x = e.clientX - rect.left;
                 mouse.y = e.clientY - rect.top;
+
+                mouseNDC.x = (mouse.x / window.innerWidth) * 2 - 1;
+                mouseNDC.y = -(mouse.y / window.innerHeight) * 2 + 1;
             });
             
             canvas.addEventListener('mousedown', (e) => {
@@ -763,6 +772,11 @@
             updateCamera();
             updateBullets(deltaTime);
             updateUI();
+
+            // Sync game state with 3D scene
+            syncPlayers();
+            syncBullets();
+            syncWorldItems();
         }
 
         function updatePlayer(deltaTime) {
@@ -788,13 +802,20 @@
             player.vy = moveY * GAME_CONFIG.PLAYER_SPEED;
             
             // Calculate player angle based on mouse position
-            const worldMouseX = mouse.x + camera.position.x;
-            const worldMouseY = mouse.y + camera.position.z;
-            const dx = worldMouseX - player.x;
-            const dy = worldMouseY - player.y;
-            player.angle = Math.atan2(dy, dx);
+            raycaster.setFromCamera(mouseNDC, threeCamera);
+            const intersection = new THREE.Vector3();
+            raycaster.ray.intersectPlane(groundPlane, intersection);
+
+            if (intersection) {
+                const dx = intersection.x - player.x;
+                const dz = intersection.z - player.y; // y in 2D is z in 3D
+                player.angle = Math.atan2(dx, dz);
+            }
             
             // Update position
+            const lastX = player.x;
+            const lastZ = player.y;
+
             player.x += player.vx * deltaTime;
             player.y += player.vy * deltaTime;
             
@@ -817,33 +838,22 @@
         }
 
         function checkBuildingCollisions() {
-            const playerRect = { x: player.x - 12, y: player.y - 12, width: 24, height: 24 };
-            
+            const playerRadius = 12;
             GAME_CONFIG.BUILDINGS.forEach(building => {
-                if (isColliding(playerRect, building)) {
-                    // Simple collision response - push player out
-                    const centerX = building.x + building.width / 2;
-                    const centerY = building.y + building.height / 2;
-                    const dx = player.x - centerX;
-                    const dy = player.y - centerY;
-                    
-                    if (Math.abs(dx) > Math.abs(dy)) {
-                        // Horizontal collision
-                        if (dx > 0) {
-                            player.x = building.x + building.width + 12;
-                        } else {
-                            player.x = building.x - 12;
-                        }
-                        player.vx = 0;
-                    } else {
-                        // Vertical collision
-                        if (dy > 0) {
-                            player.y = building.y + building.height + 12;
-                        } else {
-                            player.y = building.y - 12;
-                        }
-                        player.vy = 0;
-                    }
+                // AABB collision detection
+                const closestX = Math.max(building.x, Math.min(player.x, building.x + building.width));
+                const closestZ = Math.max(building.y, Math.min(player.y, building.y + building.height));
+
+                const distanceX = player.x - closestX;
+                const distanceZ = player.y - closestZ;
+                const distanceSquared = (distanceX * distanceX) + (distanceZ * distanceZ);
+
+                if (distanceSquared < (playerRadius * playerRadius)) {
+                    // Collision detected, push player out
+                    const overlap = playerRadius - Math.sqrt(distanceSquared);
+                    const angle = Math.atan2(distanceZ, distanceX);
+                    player.x += Math.cos(angle) * overlap;
+                    player.y += Math.sin(angle) * overlap;
                 }
             });
         }
@@ -888,11 +898,24 @@
         }
 
         function updateCamera() {
-            // Center camera on player's 3D world position
-            const playerWorldX = player.x - GAME_CONFIG.WORLD_WIDTH / 2;
-            const playerWorldZ = player.y - GAME_CONFIG.WORLD_HEIGHT / 2;
-            camera.position.x = playerWorldX;
-            camera.position.z = playerWorldZ;
+            // 2D camera for logic
+            camera.x = player.x - window.innerWidth / 2;
+            camera.y = player.y - window.innerHeight / 2;
+            
+            // Clamp 2D camera to world bounds
+            camera.x = Math.max(0, Math.min(GAME_CONFIG.WORLD_WIDTH - window.innerWidth, camera.x));
+            camera.y = Math.max(0, Math.min(GAME_CONFIG.WORLD_HEIGHT - window.innerHeight, camera.y));
+
+            // 3D camera follows player
+            if (threeCamera) {
+                const targetPosition = new THREE.Vector3(player.x, 0, player.y);
+                const cameraOffset = new THREE.Vector3(0, 450, 250); // Height and distance behind
+                
+                const idealPosition = targetPosition.clone().add(cameraOffset);
+
+                threeCamera.position.lerp(idealPosition, 0.05);
+                threeCamera.lookAt(targetPosition);
+            }
         }
 
         function updateBullets(deltaTime) {
@@ -917,8 +940,9 @@
                     
                     if (distance < 15) {
                         // Hit player
-                        if (playerId !== room.clientId) { // Send request if we are the shooter
-                             room.requestPresenceUpdate(playerId, {
+                        if (playerId === room.clientId) {
+                            // We got hit
+                            room.requestPresenceUpdate(room.clientId, {
                                 type: 'damage',
                                 damage: bullet.damage
                             });
@@ -969,119 +993,176 @@
         }
 
         function render() {
-            // Update 3D object positions from game state
-            updateMeshes();
-
-            // Render 3D scene
-            renderer.render(scene, camera);
+            // The new render call
+            if (renderer && scene && threeCamera) {
+                renderer.render(scene, threeCamera);
+            }
             
-            // Draw UI elements over the 3D scene
+            // Draw UI elements like minimap
             drawMinimap();
         }
-        
-        function updateMeshes() {
-            const allPlayerIds = Object.keys(gameState.players || {});
-            const allBulletIds = Object.keys(gameState.bullets || {});
-            const allItemIds = Object.keys(gameState.worldItems || {});
 
-            // Update/create players
-            allPlayerIds.forEach(playerId => {
-                const playerData = gameState.players[playerId];
+        function createPlayerModel(playerData) {
+            const group = new THREE.Group();
+            const gangColor = new THREE.Color(getGangColor(playerData.gang));
+
+            // Body
+            const bodyGeo = new THREE.CapsuleGeometry(10, playerHeight, 4, 8);
+            const bodyMat = new THREE.MeshLambertMaterial({ color: gangColor });
+            const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+            bodyMesh.castShadow = true;
+            bodyMesh.receiveShadow = true;
+            group.add(bodyMesh);
+
+            // "Face" indicator
+            const faceGeo = new THREE.PlaneGeometry(8, 8);
+            const faceMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+            const faceMesh = new THREE.Mesh(faceGeo, faceMat);
+            faceMesh.position.set(0, 10, 10.1); // Slightly in front of capsule
+            group.add(faceMesh);
+
+            // Health bar sprite
+            const healthBar = createHealthBarSprite();
+            healthBar.position.y = playerHeight + 15;
+            group.add(healthBar);
+            group.healthBar = healthBar; // For easy access
+
+            group.position.set(playerData.x, playerHeight / 2, playerData.y);
+            scene.add(group);
+            return group;
+        }
+
+        function createHealthBarSprite() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 16;
+            const context = canvas.getContext('2d');
+
+            const texture = new THREE.CanvasTexture(canvas);
+            const material = new THREE.SpriteMaterial({ map: texture, transparent: true });
+            const sprite = new THREE.Sprite(material);
+            sprite.scale.set(50, 6, 1);
+            sprite.canvas = canvas; // For updating
+            sprite.context = context;
+            return sprite;
+        }
+
+        function updateHealthBar(sprite, health, maxHealth) {
+            const { context, canvas } = sprite;
+            const healthPercent = health / maxHealth;
+            
+            context.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Background
+            context.fillStyle = '#333';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Fill
+            context.fillStyle = healthPercent > 0.5 ? '#2ecc71' : healthPercent > 0.25 ? '#f39c12' : '#e74c3c';
+            context.fillRect(0, 0, canvas.width * healthPercent, canvas.height);
+
+            sprite.material.map.needsUpdate = true;
+        }
+
+        function syncPlayers() {
+            const seenPlayers = new Set();
+            Object.entries(gameState.players).forEach(([clientId, playerData]) => {
                 if (!playerData || playerData.health <= 0) {
-                    if (playerMeshes[playerId]) {
-                        scene.remove(playerMeshes[playerId]);
-                        delete playerMeshes[playerId];
+                    if (threePlayers[clientId]) {
+                        scene.remove(threePlayers[clientId]);
+                        delete threePlayers[clientId];
                     }
                     return;
                 }
+                seenPlayers.add(clientId);
 
-                if (!playerMeshes[playerId]) {
-                    const group = new THREE.Group();
-                    
-                    // Body
-                    const bodyGeo = new THREE.CylinderGeometry(10, 10, 20, 16);
-                    const bodyMat = new THREE.MeshLambertMaterial({ color: 0x000000 });
-                    const body = new THREE.Mesh(bodyGeo, bodyMat);
-                    body.castShadow = true;
-                    group.add(body);
-
-                    // Line of sight cone
-                    const coneGeo = new THREE.ConeGeometry(60, 100, 32);
-                    const coneMat = new THREE.MeshBasicMaterial({ color: 0x3498db, transparent: true, opacity: 0.4 });
-                    const cone = new THREE.Mesh(coneGeo, coneMat);
-                    cone.position.y = 5;
-                    cone.rotation.x = Math.PI / 2;
-                    group.add(cone);
-                    
-                    playerMeshes[playerId] = group;
-                    scene.add(group);
+                if (!threePlayers[clientId]) {
+                    threePlayers[clientId] = createPlayerModel(playerData);
                 }
 
-                const mesh = playerMeshes[playerId];
-                mesh.position.set(
-                    playerData.x - GAME_CONFIG.WORLD_WIDTH / 2,
-                    10,
-                    playerData.y - GAME_CONFIG.WORLD_HEIGHT / 2
-                );
-                mesh.rotation.y = -(playerData.angle || 0) - Math.PI / 2;
+                const model = threePlayers[clientId];
+                model.position.set(playerData.x, playerHeight / 2, playerData.y);
+                model.rotation.y = playerData.angle;
+
+                // Update health bar
+                updateHealthBar(model.healthBar, playerData.health, playerData.maxHealth);
+
+                // Update username text (if you add it as a sprite)
             });
 
-            // Remove disconnected players' meshes
-            Object.keys(playerMeshes).forEach(meshId => {
-                if (!allPlayerIds.includes(meshId)) {
-                    scene.remove(playerMeshes[meshId]);
-                    delete playerMeshes[meshId];
+            // Remove players that have disconnected
+            Object.keys(threePlayers).forEach(clientId => {
+                if (!seenPlayers.has(clientId)) {
+                    scene.remove(threePlayers[clientId]);
+                    delete threePlayers[clientId];
                 }
             });
+        }
 
-            // Update/create bullets
-            allBulletIds.forEach(bulletId => {
-                const bulletData = gameState.bullets[bulletId];
-                if (!bulletMeshes[bulletId]) {
+        function syncBullets() {
+            const seenBullets = new Set();
+            Object.entries(gameState.bullets || {}).forEach(([bulletId, bulletData]) => {
+                seenBullets.add(bulletId);
+
+                if (!threeBullets[bulletId]) {
                     const geo = new THREE.SphereGeometry(3, 8, 8);
                     const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-                    bulletMeshes[bulletId] = new THREE.Mesh(geo, mat);
-                    scene.add(bulletMeshes[bulletId]);
+                    threeBullets[bulletId] = new THREE.Mesh(geo, mat);
+                    scene.add(threeBullets[bulletId]);
                 }
-                bulletMeshes[bulletId].position.set(
-                    bulletData.x - GAME_CONFIG.WORLD_WIDTH / 2,
-                    15,
-                    bulletData.y - GAME_CONFIG.WORLD_HEIGHT / 2
-                );
+                threeBullets[bulletId].position.set(bulletData.x, playerHeight / 2, bulletData.y);
             });
 
-             // Remove expired bullets' meshes
-            Object.keys(bulletMeshes).forEach(meshId => {
-                if (!allBulletIds.includes(meshId)) {
-                    scene.remove(bulletMeshes[meshId]);
-                    delete bulletMeshes[meshId];
+            Object.keys(threeBullets).forEach(bulletId => {
+                if (!seenBullets.has(bulletId)) {
+                    scene.remove(threeBullets[bulletId]);
+                    delete threeBullets[bulletId];
                 }
             });
         }
+        
+        function syncWorldItems() {
+            const seenItems = new Set();
+            Object.entries(gameState.worldItems || {}).forEach(([itemId, item]) => {
+                if (item.respawnTime > Date.now()) {
+                    if (threeWorldItems[itemId]) {
+                        scene.remove(threeWorldItems[itemId]);
+                        delete threeWorldItems[itemId];
+                    }
+                    return;
+                }
+                seenItems.add(itemId);
 
-        function drawWorld() {
-            // DEPRECATED: Handled by Three.js
-        }
+                if (!threeWorldItems[itemId]) {
+                    let geo, mat;
+                    if (item.type === 'weapon') {
+                        geo = new THREE.BoxGeometry(20, 10, 5);
+                        mat = new THREE.MeshLambertMaterial({ color: 0xe74c3c });
+                    } else { // money
+                        geo = new THREE.CylinderGeometry(8, 8, 3, 16);
+                        mat = new THREE.MeshLambertMaterial({ color: 0xf1c40f });
+                    }
+                    threeWorldItems[itemId] = new THREE.Mesh(geo, mat);
+                    threeWorldItems[itemId].castShadow = true;
+                    scene.add(threeWorldItems[itemId]);
+                }
+                threeWorldItems[itemId].position.set(item.x, 5, item.y);
+                threeWorldItems[itemId].rotation.y += 0.01;
+            });
 
-        function drawBuildings() {
-            // DEPRECATED: Handled by Three.js
-        }
-
-        function drawWorldItems() {
-           // DEPRECATED: Can be converted to 3D meshes if needed
-        }
-
-        function drawPlayers() {
-            // DEPRECATED: Handled by Three.js `updateMeshes`
-        }
-
-        function drawBullets() {
-            // DEPRECATED: Handled by Three.js `updateMeshes`
+            Object.keys(threeWorldItems).forEach(itemId => {
+                if (!seenItems.has(itemId) || (gameState.worldItems[itemId] && gameState.worldItems[itemId].respawnTime > Date.now())) {
+                    if (threeWorldItems[itemId]) {
+                        scene.remove(threeWorldItems[itemId]);
+                        delete threeWorldItems[itemId];
+                    }
+                }
+            });
         }
 
         function drawCrosshair() {
-            // This is drawn on the 2D UI layer, but since the game is 3D,
-            // its concept changes. For now we will disable it.
+            // This is a 2D overlay, so it still uses the old mouse coords on the screen
+            // For now, let's keep the CSS crosshair from `cursor: crosshair` and skip this.
         }
 
         function drawMinimap() {
@@ -1120,7 +1201,7 @@
                 if (playerData.angle !== undefined) {
                     minimapCtx.save();
                     minimapCtx.translate(x, y);
-                    minimapCtx.rotate(playerData.angle);
+                    minimapCtx.rotate(playerData.angle - Math.PI/2); // Adjust for new angle calculation
                     
                     const coneAngle = Math.PI / 2; // 90 degrees
                     const coneRadius = 8;
@@ -1158,22 +1239,17 @@
             
             player.lastShot = now;
             
-            // Calculate aim direction
-            const worldMouseX = mouse.x + camera.position.x;
-            const worldMouseY = mouse.y + camera.position.z;
-            const dx = worldMouseX - player.x;
-            const dy = worldMouseY - player.y;
-            const distance = Math.sqrt(dx * dx + dy * dy);
-            const dirX = dx / distance;
-            const dirY = dy / distance;
+            // Aim direction is now from player angle
+            const dirX = Math.sin(player.angle);
+            const dirZ = Math.cos(player.angle);
             
             if (weapon.range > 100) {
                 // Ranged weapon - create bullet
                 const bullet = {
                     x: player.x,
-                    y: player.y,
+                    y: player.y, // This is Z in 3D world but Y in our 2D game logic
                     vx: dirX * 500,
-                    vy: dirY * 500,
+                    vy: dirZ * 500, // This is Z velocity
                     damage: weapon.damage,
                     shooterId: room.clientId,
                     lifetime: 2
@@ -1200,15 +1276,10 @@
                     );
                     
                     if (playerDistance < weapon.range) {
-                        // Check angle to make sure we are facing the player
-                        const targetAngle = Math.atan2(otherPlayer.y - player.y, otherPlayer.x - player.x);
-                        const angleDiff = Math.abs(targetAngle - player.angle);
-                        if (angleDiff < Math.PI / 4 || angleDiff > Math.PI * 7 / 4) { // 45 degree cone
-                            room.requestPresenceUpdate(playerId, {
-                                type: 'damage',
-                                damage: weapon.damage
-                            });
-                        }
+                        room.requestPresenceUpdate(playerId, {
+                            type: 'damage',
+                            damage: weapon.damage
+                        });
                     }
                 });
             }
