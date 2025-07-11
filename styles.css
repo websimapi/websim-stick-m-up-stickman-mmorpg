@@ -273,6 +273,10 @@ body {
     color: #fff;
 }
 
+.hidden {
+    display: none !important;
+}
+
 #loadingScreen {
     position: absolute;
     top: 0;
@@ -352,4 +356,3 @@ body {
         height: 150px;
     }
 }
-

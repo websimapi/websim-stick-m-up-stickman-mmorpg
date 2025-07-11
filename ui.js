@@ -5,6 +5,8 @@ import { GAME_CONFIG } from './config.js';
 export function initUI() {
     setupControlsUI();
     updateControlsDisplay();
+    // Start with gang info hidden
+    document.getElementById('gangInfo').style.display = 'none';
 }
 
 function setupControlsUI() {
@@ -45,6 +47,17 @@ export function updateUI() {
     const weaponData = GAME_CONFIG.WEAPONS[currentPresence.weapon] || GAME_CONFIG.WEAPONS.fists;
     document.getElementById('weaponDamage').textContent = weaponData.damage;
     document.getElementById('playerMoney').textContent = currentPresence.money || 0;
+}
+
+export function toggleGangUI() {
+    const gangInfoPanel = document.getElementById('gangInfo');
+    if (gangInfoPanel) {
+        if (gangInfoPanel.style.display === 'none') {
+            gangInfoPanel.style.display = 'block';
+        } else {
+            gangInfoPanel.style.display = 'none';
+        }
+    }
 }
 
 export function updateControlsDisplay() {
