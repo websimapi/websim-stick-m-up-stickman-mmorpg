@@ -60,6 +60,10 @@ async function initGame() {
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
     
+    // Initialize room here
+    room = new WebsimSocket();
+    await room.initialize();
+    
     // Initialize Multiplayer
     await initMultiplayer();
     

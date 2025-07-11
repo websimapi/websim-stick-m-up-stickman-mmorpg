@@ -3,10 +3,6 @@ import { addChatMessage } from './ui.js';
 import { GAME_CONFIG } from './config.js';
 
 export async function initMultiplayer() {
-    const WebsimSocket = window.WebsimSocket;
-    room = new WebsimSocket();
-    await room.initialize();
-    
     // Update loading progress
     document.getElementById('loadingFill').style.width = '50%';
     
