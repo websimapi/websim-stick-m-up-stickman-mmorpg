@@ -1048,16 +1048,19 @@
                     ctx.stroke(); // This strokes the circle path
                 }
 
-                // Add a line to indicate direction
+                // Draw line of sight cone
                 ctx.rotate(playerData.angle || 0);
 
-                ctx.strokeStyle = 'rgba(52, 152, 219, 0.5)'; // Light blue with 50% transparency
-                ctx.lineWidth = 3;
+                ctx.fillStyle = 'rgba(52, 152, 219, 0.5)'; // Light blue with 50% transparency
+                
+                const coneAngle = Math.PI / 2; // 90 degrees (quarter circle)
+                const coneRadius = 60; // How far the cone extends
                 
                 ctx.beginPath();
                 ctx.moveTo(0, 0);
-                ctx.lineTo(15, 0);
-                ctx.stroke();
+                ctx.arc(0, 0, coneRadius, -coneAngle / 2, coneAngle / 2);
+                ctx.closePath();
+                ctx.fill();
                 
                 ctx.restore();
                 
@@ -1131,19 +1134,28 @@
                 const x = (playerData.x / GAME_CONFIG.WORLD_WIDTH) * 180;
                 const y = (playerData.y / GAME_CONFIG.WORLD_HEIGHT) * 180;
                 
-                minimapCtx.fillStyle = playerId === room.clientId ? '#fff' : getGangColor(playerData.gang);
+                minimapCtx.fillStyle = playerId === room.clientId ? '#fff' : getGangColor(playerData.gang) + '80';
                 minimapCtx.beginPath();
                 minimapCtx.arc(x, y, 3, 0, Math.PI * 2);
                 minimapCtx.fill();
                 
                 // Draw player direction
                 if (playerData.angle !== undefined) {
-                    minimapCtx.strokeStyle = minimapCtx.fillStyle;
-                    minimapCtx.lineWidth = 1;
+                    minimapCtx.save();
+                    minimapCtx.translate(x, y);
+                    minimapCtx.rotate(playerData.angle);
+                    
+                    const coneAngle = Math.PI / 2; // 90 degrees
+                    const coneRadius = 8;
+                    
+                    minimapCtx.fillStyle = playerId === room.clientId ? 'rgba(255, 255, 255, 0.5)' : getGangColor(playerData.gang) + '80';
                     minimapCtx.beginPath();
-                    minimapCtx.moveTo(x, y);
-                    minimapCtx.lineTo(x + Math.cos(playerData.angle) * 6, y + Math.sin(playerData.angle) * 6);
-                    minimapCtx.stroke();
+                    minimapCtx.moveTo(0, 0);
+                    minimapCtx.arc(0, 0, coneRadius, -coneAngle / 2, coneAngle / 2);
+                    minimapCtx.closePath();
+                    minimapCtx.fill();
+                    
+                    minimapCtx.restore();
                 }
             });
         }
