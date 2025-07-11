@@ -4,7 +4,7 @@ export const GAME_CONFIG = {
     PLAYER_SPEED: 200,
     SPAWN_REGION: {
         x: 800,
-        y: 500,
+        y: 800,
         width: 400,
         height: 200,
         color: 0x27ae60 
