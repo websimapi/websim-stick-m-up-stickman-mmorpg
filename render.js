@@ -53,6 +53,20 @@ export function initRenderer(canvas) {
     grid.position.set(GAME_CONFIG.WORLD_WIDTH / 2, 0, GAME_CONFIG.WORLD_HEIGHT / 2);
     scene.add(grid);
 
+    // Spawn Region Visualizer
+    const spawnRegion = GAME_CONFIG.SPAWN_REGION;
+    const spawnGeo = new THREE.PlaneGeometry(spawnRegion.width, spawnRegion.height);
+    const spawnMat = new THREE.MeshBasicMaterial({ 
+        color: spawnRegion.color, 
+        transparent: true, 
+        opacity: 0.2,
+        side: THREE.DoubleSide
+    });
+    const spawnMesh = new THREE.Mesh(spawnGeo, spawnMat);
+    spawnMesh.rotation.x = -Math.PI / 2;
+    spawnMesh.position.set(spawnRegion.x + spawnRegion.width / 2, 0.1, spawnRegion.y + spawnRegion.height / 2);
+    scene.add(spawnMesh);
+
     // Buildings
     const buildingMat = new THREE.MeshLambertMaterial({ color: 0x34495e });
     GAME_CONFIG.BUILDINGS.forEach((building, i) => {

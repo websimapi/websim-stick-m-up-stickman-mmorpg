@@ -2,6 +2,43 @@ import { gameState, player, room } from './game.js';
 import { addChatMessage } from './ui.js';
 import { GAME_CONFIG } from './config.js';
 
+function getSpawnPoint() {
+    const { x, y, width, height } = GAME_CONFIG.SPAWN_REGION;
+    const playerRadius = 30; // Min distance between spawning players
+    let spawnX, spawnY;
+    let attempts = 0;
+    const maxAttempts = 20;
+
+    do {
+        spawnX = x + Math.random() * width;
+        spawnY = y + Math.random() * height;
+        attempts++;
+
+        let isClear = true;
+        if (gameState && gameState.players) {
+            for (const p of Object.values(gameState.players)) {
+                if (p.health > 0) { // Only check against alive players
+                    const distance = Math.sqrt(
+                        Math.pow(spawnX - p.x, 2) + Math.pow(spawnY - p.y, 2)
+                    );
+                    if (distance < playerRadius) {
+                        isClear = false;
+                        break;
+                    }
+                }
+            }
+        }
+        if (isClear) {
+            return { x: spawnX, y: spawnY };
+        }
+
+    } while (attempts < maxAttempts);
+
+    // If we couldn't find a clear spot after many tries, just return a random one.
+    // The player collision physics will push them apart anyway.
+    return { x: spawnX, y: spawnY };
+}
+
 export async function initMultiplayer() {
     // Update loading progress
     document.getElementById('loadingFill').style.width = '50%';
@@ -35,6 +72,11 @@ export async function initMultiplayer() {
         handleGameEvent(event.data);
     };
     
+    // Before initializing presence, find a spawn point
+    const spawnPoint = getSpawnPoint();
+    player.x = spawnPoint.x;
+    player.y = spawnPoint.y;
+
     // Initialize player presence
     room.updatePresence({
         ...player,
@@ -119,15 +161,16 @@ function handlePresenceUpdateRequest(request, fromClientId) {
                 money: updatedPresence.money + 25
             });
             
-            addChatMessage(`${updatedPresence.username} eliminated ${request.victim}!`, 'kill');
+            addChatMessage(`${updatedPresence.username} eliminated ${room.peers[request.victim]?.username || 'a player'}!`, 'kill');
             break;
     }
 }
 
 function handleDeath() {
+    const spawnPoint = getSpawnPoint();
     // Respawn player
-    player.x = Math.random() * GAME_CONFIG.WORLD_WIDTH;
-    player.y = Math.random() * GAME_CONFIG.WORLD_HEIGHT;
+    player.x = spawnPoint.x;
+    player.y = spawnPoint.y;
     player.vx = 0;
     player.vy = 0;
     player.health = player.maxHealth;

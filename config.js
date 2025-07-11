@@ -2,6 +2,13 @@ export const GAME_CONFIG = {
     WORLD_WIDTH: 2000,
     WORLD_HEIGHT: 1200,
     PLAYER_SPEED: 200,
+    SPAWN_REGION: {
+        x: 800,
+        y: 500,
+        width: 400,
+        height: 200,
+        color: 0x27ae60 
+    },
     GANGS: ['red', 'blue', 'green', 'yellow'],
     KEY_MAPPINGS: {
         MOVE_FORWARD: { key: 'w', label: 'Move Forward' },
