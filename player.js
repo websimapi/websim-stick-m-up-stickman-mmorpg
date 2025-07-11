@@ -1,15 +1,22 @@
 import { player, gameState, room, keys, mouse, canvas } from './game.js';
 import { GAME_CONFIG } from './config.js';
-import { addChatMessage, toggleGangUI, toggleMinimap } from './ui.js';
+import { addChatMessage, toggleGangUI, toggleMinimap, updateWeaponSlots } from './ui.js';
 import { raycaster, groundPlane, threeCamera } from './render.js';
 import * as THREE from 'three';
 import { findPath } from './pathfinding.js';
 
 export let keyMappings = { ...GAME_CONFIG.KEY_MAPPINGS };
+export let joystick = {
+    active: false,
+    angle: 0,
+    force: 0,
+    manager: null
+};
 
 export function initPlayer() {
     loadKeyMappings();
     setupControls();
+    setupMobileControls();
 }
 
 function setupControls() {
@@ -96,6 +103,41 @@ function setupControls() {
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
+function setupMobileControls() {
+    if (!('ontouchstart'in window)) return; // Only run on touch devices
+
+    const joystickZone = document.getElementById('joystickZone');
+    const attackButton = document.getElementById('attackButton');
+
+    if (joystickZone) {
+        joystick.manager = nipplejs.create({
+            zone: joystickZone,
+            mode: 'static',
+            position: { left: '50%', top: '50%' },
+            color: 'white',
+            size: 150,
+        });
+
+        joystick.manager.on('move', (evt, data) => {
+            joystick.active = true;
+            joystick.angle = data.angle.radian;
+            joystick.force = data.force;
+        });
+
+        joystick.manager.on('end', () => {
+            joystick.active = false;
+            joystick.force = 0;
+        });
+    }
+
+    if (attackButton) {
+        attackButton.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            handleAttack();
+        });
+    }
+}
+
 export function updatePlayer(deltaTime) {
     const currentPresence = room.presence[room.clientId];
     if (!currentPresence || currentPresence.health <= 0) return;
@@ -104,74 +146,94 @@ export function updatePlayer(deltaTime) {
     let moveY = 0;
     let usingWASD = false;
     
-    // Check for WASD input first
-    if (keys[keyMappings.MOVE_FORWARD.key]) { moveY = -1; usingWASD = true; }
-    if (keys[keyMappings.MOVE_BACKWARD.key]) { moveY = 1; usingWASD = true; }
-    if (keys[keyMappings.MOVE_LEFT.key]) { moveX = -1; usingWASD = true; }
-    if (keys[keyMappings.MOVE_RIGHT.key]) { moveX = 1; usingWASD = true; }
-
-    if (usingWASD) {
-        // Clear pathfinding path if WASD is used
-        if (player.path.length > 0) {
-            player.path = [];
-        }
-
-        // Normalize diagonal movement
-        if (moveX !== 0 && moveY !== 0) {
-            moveX *= 0.707;
-            moveY *= 0.707;
-        }
+    // Joystick input takes precedence on mobile
+    if (joystick.active) {
+        moveX = Math.cos(joystick.angle) * joystick.force;
+        moveY = -Math.sin(joystick.angle) * joystick.force; // Inverted Y for screen coordinates
         
         player.vx = moveX * GAME_CONFIG.PLAYER_SPEED;
         player.vy = moveY * GAME_CONFIG.PLAYER_SPEED;
-    } else if (player.path && player.path.length > 0) {
-        // Handle pathfinding movement
-        const targetNode = player.path[0];
-        const dx = targetNode.x - player.x;
-        const dy = targetNode.y - player.y;
-        const distance = Math.sqrt(dx * dx + dy * dy);
-
-        // When close to the next node, remove it and aim for the one after.
-        // This makes movement continuous and removes stuttering at waypoints.
-        const moveThreshold = 20; 
-        if (distance < moveThreshold) {
-            player.path.shift();
-            // If there's no next node, stop.
-            if (player.path.length === 0) {
-                player.vx = 0;
-                player.vy = 0;
-                return; // Exit early to prevent trying to access path[0] of an empty array
-            }
+        
+        if (player.path.length > 0) {
+            player.path = []; // Clear path if joystick is used
         }
-        
-        // Always aim for the current first node in the path.
-        const currentTarget = player.path[0];
-        const targetDx = currentTarget.x - player.x;
-        const targetDy = currentTarget.y - player.y;
-        
-        const angle = Math.atan2(targetDy, targetDx);
-        player.vx = Math.cos(angle) * GAME_CONFIG.PLAYER_SPEED;
-        player.vy = Math.sin(angle) * GAME_CONFIG.PLAYER_SPEED;
-
     } else {
-        // No movement input
-        player.vx = 0;
-        player.vy = 0;
+        // Check for WASD input first
+        if (keys[keyMappings.MOVE_FORWARD.key]) { moveY = -1; usingWASD = true; }
+        if (keys[keyMappings.MOVE_BACKWARD.key]) { moveY = 1; usingWASD = true; }
+        if (keys[keyMappings.MOVE_LEFT.key]) { moveX = -1; usingWASD = true; }
+        if (keys[keyMappings.MOVE_RIGHT.key]) { moveX = 1; usingWASD = true; }
+
+        if (usingWASD) {
+            // Clear pathfinding path if WASD is used
+            if (player.path.length > 0) {
+                player.path = [];
+            }
+
+            // Normalize diagonal movement
+            if (moveX !== 0 && moveY !== 0) {
+                moveX *= 0.707;
+                moveY *= 0.707;
+            }
+            
+            player.vx = moveX * GAME_CONFIG.PLAYER_SPEED;
+            player.vy = moveY * GAME_CONFIG.PLAYER_SPEED;
+        } else if (player.path && player.path.length > 0) {
+            // Handle pathfinding movement
+            const targetNode = player.path[0];
+            const dx = targetNode.x - player.x;
+            const dy = targetNode.y - player.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+
+            // When close to the next node, remove it and aim for the one after.
+            // This makes movement continuous and removes stuttering at waypoints.
+            const moveThreshold = 20; 
+            if (distance < moveThreshold) {
+                player.path.shift();
+                // If there's no next node, stop.
+                if (player.path.length === 0) {
+                    player.vx = 0;
+                    player.vy = 0;
+                    // We don't return here, to allow aiming logic to run.
+                }
+            }
+            
+            if (player.path.length > 0) {
+                // Always aim for the current first node in the path.
+                const currentTarget = player.path[0];
+                const targetDx = currentTarget.x - player.x;
+                const targetDy = currentTarget.y - player.y;
+                
+                const angle = Math.atan2(targetDy, targetDx);
+                player.vx = Math.cos(angle) * GAME_CONFIG.PLAYER_SPEED;
+                player.vy = Math.sin(angle) * GAME_CONFIG.PLAYER_SPEED;
+            }
+
+        } else {
+            // No movement input
+            player.vx = 0;
+            player.vy = 0;
+        }
     }
     
-    // Calculate player angle based on mouse position
-    const mouseNDC = new THREE.Vector2();
-    mouseNDC.x = (mouse.x / window.innerWidth) * 2 - 1;
-    mouseNDC.y = -(mouse.y / window.innerHeight) * 2 + 1;
-    
-    raycaster.setFromCamera(mouseNDC, threeCamera);
-    const intersectionPoint = new THREE.Vector3();
-    const intersectionResult = raycaster.ray.intersectPlane(groundPlane, intersectionPoint);
+    // Calculate player angle
+    if (joystick.active) {
+         // Aim in the direction of movement when using joystick
+        player.angle = Math.atan2(player.vx, player.vy);
+    } else {
+        const mouseNDC = new THREE.Vector2();
+        mouseNDC.x = (mouse.x / window.innerWidth) * 2 - 1;
+        mouseNDC.y = -(mouse.y / window.innerHeight) * 2 + 1;
+        
+        raycaster.setFromCamera(mouseNDC, threeCamera);
+        const intersectionPoint = new THREE.Vector3();
+        const intersectionResult = raycaster.ray.intersectPlane(groundPlane, intersectionPoint);
 
-    if (intersectionResult) {
-        const dx = intersectionPoint.x - player.x;
-        const dz = intersectionPoint.z - player.y; // Using .z for depth in 3D space
-        player.angle = Math.atan2(dx, dz);
+        if (intersectionResult) {
+            const dx = intersectionPoint.x - player.x;
+            const dz = intersectionPoint.z - player.y; // Using .z for depth in 3D space
+            player.angle = Math.atan2(dx, dz);
+        }
     }
     
     // Update position

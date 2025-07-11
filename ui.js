@@ -1,11 +1,12 @@
 import { gameState, room, minimapCtx } from './game.js';
-import { keyMappings, saveKeyMappings } from './player.js';
+import { keyMappings, saveKeyMappings, joystick } from './player.js';
 import { GAME_CONFIG } from './config.js';
 
 export function initUI() {
     setupControlsUI();
     document.getElementById('minimapToggle').addEventListener('click', toggleMinimap);
     updateControlsDisplay();
+    detectTouchDevice();
 }
 
 function setupControlsUI() {
@@ -22,6 +23,14 @@ export function toggleMinimap() {
     const minimap = document.getElementById('minimap');
     const toggleButton = document.getElementById('minimapToggle');
     minimap.classList.toggle('minimized');
+
+    // Also toggle the visibility of the joystick if it exists, to prevent overlap
+    if (joystick && joystick.manager) {
+        const joystickEl = document.querySelector('.nipple');
+        if (joystickEl) {
+             joystickEl.style.display = minimap.classList.contains('minimized') ? 'block' : 'none';
+        }
+    }
 
     if (minimap.classList.contains('minimized')) {
         toggleButton.textContent = '+';
@@ -79,6 +88,25 @@ export function updateUI() {
     const weaponName = currentPresence.weapon || 'fists';
     const weaponData = GAME_CONFIG.WEAPONS[weaponName] || GAME_CONFIG.WEAPONS.fists;
     document.getElementById('weaponDamage').textContent = weaponData.damage;
+
+    updateWeaponSlots(currentPresence);
+}
+
+export function updateWeaponSlots(presence) {
+    const currentWeapon = presence.weapon || 'fists';
+    const weaponData = GAME_CONFIG.WEAPONS[currentWeapon];
+
+    const slot1 = document.getElementById('weaponSlot1');
+    const slot1Name = slot1.querySelector('.weapon-name');
+    const slot1Img = slot1.querySelector('.weapon-image');
+
+    slot1Name.textContent = currentWeapon.charAt(0).toUpperCase() + currentWeapon.slice(1);
+    slot1Img.src = weaponData.image;
+    slot1Img.style.display = 'block';
+
+    // For now, only one weapon slot is active. This can be expanded later.
+    const slot2 = document.getElementById('weaponSlot2');
+    slot2.style.display = 'none';
 }
 
 export function updateControlsDisplay() {
@@ -149,7 +177,7 @@ function startKeyRebind(button) {
                 alert(`Key "${newKey.toUpperCase()}" is already bound to "${keyMappings[act].label}".`);
                 button.classList.remove('editing');
                 button.textContent = keyMappings[action].key.toUpperCase();
-                document.removeEventListener('keydown', handleKeyDown, true);
+                document.removeEventListener('keydown', handleKeyDown, { capture: true, once: true });
                 return;
             }
         }
@@ -161,7 +189,7 @@ function startKeyRebind(button) {
         saveKeyMappings();
         updateControlsDisplay();
 
-        document.removeEventListener('keydown', handleKeyDown, true);
+        document.removeEventListener('keydown', handleKeyDown, { capture: true, once: true });
     };
 
     document.addEventListener('keydown', handleKeyDown, { capture: true, once: true });
@@ -189,5 +217,12 @@ export function getGangColor(gang) {
         case 'green': return '#2ecc71';
         case 'yellow': return '#f1c40f';
         default: return '#bdc3c7';
+    }
+}
+
+function detectTouchDevice() {
+    const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (navigator.msMaxTouchPoints > 0);
+    if (isTouch) {
+        document.body.classList.add('touch-device');
     }
 }
