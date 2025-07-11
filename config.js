@@ -2,6 +2,8 @@ export const GAME_CONFIG = {
     WORLD_WIDTH: 2000,
     WORLD_HEIGHT: 1200,
     PLAYER_SPEED: 200,
+    IDLE_TIMEOUT: 30000, // 30 seconds
+    KICK_TIMEOUT: 120000, // 120 seconds (2 minutes)
     GANGS: ['red', 'blue', 'green', 'yellow'],
     KEY_MAPPINGS: {
         MOVE_FORWARD: { key: 'w', label: 'Move Forward' },

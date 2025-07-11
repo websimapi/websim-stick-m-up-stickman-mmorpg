@@ -139,6 +139,9 @@ function createPlayerModel(playerData) {
     faceMesh.position.set(0, 10, 10.1);
     group.add(faceMesh);
 
+    // Store material for later modification
+    group.userData.bodyMat = bodyMat;
+
     group.position.set(playerData.x, playerHeight / 2, playerData.y);
     scene.add(group);
     return group;
@@ -163,6 +166,21 @@ function syncPlayers() {
         const model = threePlayers[clientId];
         model.position.set(playerData.x, playerHeight / 2, playerData.y);
         model.rotation.y = playerData.angle;
+
+        // Update transparency based on idle status
+        if (model.userData.bodyMat) {
+            const isIdle = playerData.isIdle || false;
+            const targetOpacity = isIdle ? 0.5 : 1.0;
+            const needsTransparency = isIdle;
+
+            // Update material properties if they have changed
+            if (model.userData.bodyMat.opacity !== targetOpacity) {
+                model.userData.bodyMat.opacity = targetOpacity;
+            }
+            if (model.userData.bodyMat.transparent !== needsTransparency) {
+                model.userData.bodyMat.transparent = needsTransparency;
+            }
+        }
     });
 
     // Remove players that have disconnected

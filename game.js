@@ -34,7 +34,9 @@ export let player = {
     kills: 0,
     deaths: 0,
     lastShot: 0,
-    angle: 0
+    angle: 0,
+    lastActivityTime: Date.now(),
+    isIdle: false
 };
 
 // Game Variables

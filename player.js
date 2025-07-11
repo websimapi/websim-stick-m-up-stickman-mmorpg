@@ -93,6 +93,10 @@ export function updatePlayer(deltaTime) {
     if (keys[keyMappings.MOVE_BACKWARD.key]) moveY = 1;
     if (keys[keyMappings.MOVE_LEFT.key]) moveX = -1;
     if (keys[keyMappings.MOVE_RIGHT.key]) moveX = 1;
+
+    if (moveX !== 0 || moveY !== 0) {
+        player.lastActivityTime = Date.now();
+    }
     
     // Normalize diagonal movement
     if (moveX !== 0 && moveY !== 0) {
@@ -131,6 +135,22 @@ export function updatePlayer(deltaTime) {
     
     // Check item pickups
     checkItemPickups();
+
+    // Check for inactivity
+    const now = Date.now();
+    const idleDuration = now - player.lastActivityTime;
+
+    if (idleDuration > GAME_CONFIG.KICK_TIMEOUT) {
+        alert("You have been kicked for being idle for too long.");
+        // Reloading the page is a simple way to disconnect and restart.
+        window.location.reload();
+        return; // Stop further updates
+    }
+
+    const newIdleStatus = idleDuration > GAME_CONFIG.IDLE_TIMEOUT;
+    if (newIdleStatus !== player.isIdle) {
+        player.isIdle = newIdleStatus;
+    }
     
     // Update presence
     room.updatePresence({
@@ -204,6 +224,8 @@ function handleAttack() {
     
     const weapon = GAME_CONFIG.WEAPONS[player.weapon] || GAME_CONFIG.WEAPONS.fists;
     const now = Date.now();
+
+    player.lastActivityTime = now;
     
     if (now - player.lastShot < 1000 / weapon.speed) return;
     
@@ -286,6 +308,7 @@ function sendChatMessage() {
     const message = chatInput.value.trim();
     
     if (message) {
+        player.lastActivityTime = Date.now();
         room.send({
             type: 'chat',
             message: message
